@@ -117,7 +117,7 @@ const work = [
   },
 ];
 
-export default function Landing({ onEnter }) {
+export default function Landing({ onEnter, onOpenDoc }) {
   return (
     <div className="min-h-screen font-sans" style={{ background: '#f4f7fb', color: '#16233c' }}>
       {/* ===== TOP BAR ===== */}
@@ -419,6 +419,11 @@ export default function Landing({ onEnter }) {
           <div className="text-[11.5px] leading-relaxed md:text-right">
             <div className="text-white/80 font-medium">{COMPANY} — IT Solutions</div>
             <div className="mt-1">RC 902237 · 9 Ajasa Street, Onikan, Lagos · info@jasadplus.com</div>
+            <div className="mt-3">
+              <button onClick={() => onOpenDoc?.('privacy')} className="text-white/70 hover:text-white transition-colors underline decoration-white/30">Privacy Policy</button>
+              <span className="mx-2 text-white/30">·</span>
+              <button onClick={() => onOpenDoc?.('terms')} className="text-white/70 hover:text-white transition-colors underline decoration-white/30">Terms of Service</button>
+            </div>
           </div>
         </div>
       </footer>

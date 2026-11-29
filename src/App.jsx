@@ -13,6 +13,8 @@ import CourseManager from './pages/CourseManager';
 import CourseRegistration from './pages/CourseRegistration';
 import InstitutionSetup from './pages/InstitutionSetup';
 import Landing from './pages/Landing';
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import TermsPage from './pages/TermsPage';
 import SignIn from './pages/SignIn';
 import RegisterInstitution from './pages/RegisterInstitution';
 import Approvals from './pages/Approvals';
@@ -139,8 +141,16 @@ function App() {
     boot();
   }, []);
 
+  if (view === 'privacy' || view === 'terms' || activePage === 'privacy' || activePage === 'terms') {
+    const back = () => { setView('landing'); setActivePage('dashboard'); };
+    if (view === 'terms' || activePage === 'terms' && view !== 'privacy') {
+      return <TermsPage onBack={back} />;
+    }
+    return <PrivacyPolicy onBack={back} />;
+  }
+
   if (view === 'landing' || activePage === 'landing') {
-    return <Landing onEnter={() => { setView('signin'); setActivePage('dashboard'); }} />;
+    return <Landing onEnter={() => { setView('signin'); setActivePage('dashboard'); }} onOpenDoc={(doc) => setView(doc)} />;
   }
 
   if (view === 'signin') {
