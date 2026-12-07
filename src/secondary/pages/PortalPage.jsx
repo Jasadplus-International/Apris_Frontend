@@ -14,30 +14,62 @@ const VERDICT_LABELS = {
 /** The student portal — only the signed-in student's own published results. */
 export default function PortalPage() {
   const [data, setData] = useState(null);
+  const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
       try {
-        const r = await authFetch(`${API}/api/secondary/portal/results`);
+        const [r, o] = await Promise.all([
+          authFetch(`${API}/api/secondary/portal/results`),
+          authFetch(`${API}/api/secondary/portal/overview`),
+        ]);
         if (r.ok) setData(await r.json());
+        if (o.ok) setOverview(await o.json());
       } finally { setLoading(false); }
     })();
   }, []);
 
-  if (loading) return <Spinner label="Loading your results…" />;
-  if (!data) {
-    return <EmptyState icon={User} title="Your results will appear here"
+  if (loading) return <Spinner label="Loading your records…" />;
+  if (!data || !overview) {
+    return <EmptyState icon={User} title="Your records will appear here"
       hint="They are published by the school office once the term is complete. Check back soon." />;
   }
+
+  const { profile, attendance, subjects } = overview;
 
   return (
     <div>
       <PageHeader
         eyebrow="Student Portal"
-        title="My Results"
-        subtitle={`${data.profile.name} · ${data.profile.admission_number} · ${data.profile.class}`}
+        title="My Records"
+        subtitle={`${profile.name} · ${profile.admission_number} · ${profile.class}`}
       />
+
+      {/* my record strip */}
+      <div className="grid sm:grid-cols-3 gap-4 mb-7">
+        <div className="doc-sheet rounded-xl border border-line p-4">
+          <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-mute">Subjects offered</div>
+          <div className="font-display text-[22px] font-semibold text-ink mt-1">{subjects?.length ?? '—'}</div>
+          <div className="text-[11.5px] text-mute mt-1 truncate">{subjects?.slice(0, 3).join(', ')
+            || 'No subjects mapped yet'}{subjects?.length > 3 ? '…' : ''}</div>
+        </div>
+        <div className="doc-sheet rounded-xl border border-line p-4">
+          <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-mute">Attendance
+            {attendance ? ` · Term ${attendance.term}` : ''}</div>
+          <div className="font-display text-[22px] font-semibold text-ink mt-1">
+            {attendance && (attendance.days_present ?? '') !== '' ? `${attendance.days_present}` : '—'}
+          </div>
+          <div className="text-[11.5px] text-mute mt-1">
+            {attendance ? `days present · ${attendance.days_absent ?? 0} absent` : 'publishes with the term’s report card'}
+          </div>
+        </div>
+        <div className="doc-sheet rounded-xl border border-line p-4">
+          <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-mute">Published reports</div>
+          <div className="font-display text-[22px] font-semibold text-ink mt-1">{data.results.length}</div>
+          <div className="text-[11.5px] text-mute mt-1">terms available below</div>
+        </div>
+      </div>
 
       {data.results.length === 0 ? (
         <EmptyState icon={Award} title="No published results yet"

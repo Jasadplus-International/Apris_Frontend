@@ -92,7 +92,7 @@ export default function SecondaryApp({ onSignOut }) {
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
               >
-                {activePage === 'dashboard' && !isStudent && <DashboardPage />}
+                {activePage === 'dashboard' && !isStudent && <DashboardPage myRole={myRole} setActivePage={setActivePage} />}
                 {activePage === 'students' && !isStudent && <StudentsPage myRole={myRole} />}
                 {activePage === 'conventions' && <ConventionsPage myRole={myRole} />}
                 {isStudent && <PortalPage />}

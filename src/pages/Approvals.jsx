@@ -70,7 +70,15 @@ export default function Approvals() {
               className="bg-white border border-line rounded-xl p-6 flex flex-wrap items-center justify-between gap-4"
             >
               <div className="min-w-0">
-                <div className="font-display text-[17px] font-semibold text-ink">{p.display_name}</div>
+                <div className="font-display text-[17px] font-semibold text-ink flex items-center gap-2.5">
+                  {p.display_name}
+                  <span className="text-[9.5px] font-mono uppercase tracking-[0.14em] rounded-full px-2 py-0.5 border"
+                    style={p.product === 'secondary'
+                      ? { color: '#c8282c', borderColor: '#f0c9cb', background: '#fdf0f0' }
+                      : { color: '#2c5697', borderColor: '#c8d6ea', background: '#f0f5fb' }}>
+                    {p.product === 'secondary' ? 'ARPIS Secondary' : 'ARPIS University'}
+                  </span>
+                </div>
                 <div className="text-[12px] text-mute mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
                   <span className="font-mono">{p.code}</span>
                   <span>admin: <span className="font-mono text-ink">{p.admin_username}</span></span>

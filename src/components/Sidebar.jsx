@@ -70,7 +70,9 @@ export default function Sidebar({ setActivePage, activePage, setSlipData, onSign
     const load = () =>
       authFetch(`${API}/api/database/profiles`)
         .then((r) => (r.ok ? r.json() : []))
-        .then(setProfiles)
+        // the university console runs against university databases — a secondary
+        // school profile stays out of the switcher (its approval stays in Approvals)
+        .then((all) => setProfiles((all || []).filter((p) => p.product !== 'secondary')))
         .catch(() => {});
     load();
     const off = () => load();
