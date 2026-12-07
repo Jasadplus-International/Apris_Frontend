@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Users, UserPlus, Upload, Download, Search, Pencil, ArrowLeftRight, Trash2, Loader2, Info, Plus,
+  Users, UserPlus, Upload, Download, Search, Pencil, ArrowLeftRight, Trash2, Loader2, Info, Plus, UserCog,
 } from 'lucide-react';
 import { PageHeader, Button, Modal, EmptyState, Spinner } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
@@ -52,6 +52,8 @@ export default function StudentsPage({ myRole }) {
   const [formErr, setFormErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [importResult, setImportResult] = useState(null);
+  const [portal, setPortal] = useState(null);      // student row in the portal modal
+  const [portalCreds, setPortalCreds] = useState(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(query), 250);
@@ -157,6 +159,29 @@ export default function StudentsPage({ myRole }) {
       setBanner({ kind: 'ok', text: `${moving.name} moved to ${classes.find((c) => c.id === moving.newClass)?.display_name || 'the new class'}.` });
       setMoving(null);
       load();
+    } finally { setBusy(false); }
+  };
+
+  const portalAction = async (student, action) => {
+    if (!student || busy) return;
+    setBusy(true);
+    try {
+      const r = await authFetch(`${API}/api/secondary/students/${student.id}/portal`, {
+        method: action === 'disable' ? 'DELETE' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: action === 'disable' ? undefined : JSON.stringify(action === 'reset' ? { reset: true } : {}),
+      });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) { setBanner({ kind: 'err', text: d?.detail || 'The portal action failed.' }); return; }
+      if (action === 'disable') {
+        setBanner({ kind: 'ok', text: `${student.name}'s portal account was disabled.` });
+        setPortal(null);
+      } else {
+        setPortalCreds({ username: d.username, password: d.password });
+      }
+      load();
+    } catch {
+      setBanner({ kind: 'err', text: 'Could not reach the server.' });
     } finally { setBusy(false); }
   };
 
@@ -270,6 +295,8 @@ export default function StudentsPage({ myRole }) {
                           className="p-1.5 rounded-lg text-mute hover:text-ink hover:bg-paper transition-colors"><Pencil size={14} /></button>
                         <button onClick={() => setMoving({ ...s, newClass: s.class_id })} title="Move class arm"
                           className="p-1.5 rounded-lg text-mute hover:text-ink hover:bg-paper transition-colors ml-1"><ArrowLeftRight size={14} /></button>
+                        <button onClick={() => { setPortal(s); setPortalCreds(null); }} title="Student portal login"
+                          className="p-1.5 rounded-lg text-mute hover:text-ink hover:bg-paper transition-colors ml-1"><UserCog size={14} /></button>
                         <button onClick={() => removeStudent(s)} title="Delete"
                           className="p-1.5 rounded-lg text-mute hover:text-[#c8282c] hover:bg-[#fdecec] transition-colors ml-1"><Trash2 size={14} /></button>
                       </td>
@@ -361,6 +388,39 @@ export default function StudentsPage({ myRole }) {
             {editing ? 'Save changes' : 'Admit student'}
           </Button>
         </form>
+      </Modal>
+
+      {/* ---------- student portal modal ---------- */}
+      <Modal open={!!portal} onClose={() => { setPortal(null); setPortalCreds(null); }}
+        title={`Student portal — ${portal?.name || ''}`}>
+        {portalCreds ? (
+          <div className="space-y-4">
+            <div className="rounded-xl border px-4 py-3 text-[13px]" style={{ borderColor: '#bfe3cd', background: '#edf9f1', color: '#17603c' }}>
+              Portal login created. The password is shown <b>now only</b> — store it before closing:
+            </div>
+            <div className="font-mono text-[13.5px] text-ink bg-white border border-line rounded-lg px-4 py-2.5">
+              {portalCreds.username} · {portalCreds.password}
+            </div>
+            <p className="text-[12px] text-mute">The student signs in on the ARPIS Secondary page with their admission number and this password.</p>
+            <Button variant="ghost" onClick={() => { setPortal(null); setPortalCreds(null); }}>Done</Button>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-[13px] text-mute">
+              {portal?.portal
+                ? 'This student already has a portal login. Reset the password or disable self-service.'
+                : 'Give this student a self-service login (username = admission number) so they can view their published results.'}
+            </p>
+            <div className="flex flex-wrap gap-2.5">
+              <Button icon={UserCog} onClick={() => portalAction(portal, portal?.portal ? 'reset' : 'enable')} disabled={busy}>
+                {portal?.portal ? 'New password' : 'Enable portal'}
+              </Button>
+              {portal?.portal && (
+                <Button variant="ghost" onClick={() => portalAction(portal, 'disable')} disabled={busy}>Disable login</Button>
+              )}
+            </div>
+          </div>
+        )}
       </Modal>
 
       {/* ---------- move modal ---------- */}

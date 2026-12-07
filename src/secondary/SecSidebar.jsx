@@ -1,13 +1,17 @@
 import { motion } from 'framer-motion';
 import {
   LayoutDashboard, Users, Layers, CalendarRange, ClipboardEdit, ClipboardCheck,
-  Award, UserCog, Settings2, LogOut, School, X, ChevronRight,
+  Award, UserCog, Settings2, LogOut, School, X, ChevronRight, Star,
 } from 'lucide-react';
 import { useInstitution } from '../lib/useInstitution';
 import { API as API_BASE } from '../lib/api';
 
 // Secondary school menu. Items with soon: true ship with upcoming releases —
 // shown but inert, so the shape of the product is visible before every page lands.
+const STUDENT_MENU = { label: 'My School', items: [
+  { id: 'portal', label: 'My Results', hint: 'Published reports', icon: Award },
+]};
+
 const MENU_GROUPS = [
   { label: 'Records', items: [
     { id: 'dashboard', label: 'Dashboard', hint: 'Overview', icon: LayoutDashboard },
@@ -19,6 +23,7 @@ const MENU_GROUPS = [
   ]},
   { label: 'Results', items: [
     { id: 'scores', label: 'Score Entry', hint: 'CA & exam marks', icon: ClipboardEdit },
+    { id: 'conventions', label: 'Affective & Remarks', hint: 'Ratings & attendance', icon: Star, staffGate: true },
     { id: 'review', label: 'Review & Publishing', hint: 'Exam officer', icon: ClipboardCheck, officersOnly: true },
     { id: 'reportcards', label: 'Report Cards', hint: 'Publish & print', icon: Award, adminsOnly: true },
   ]},
@@ -72,7 +77,31 @@ export default function SecSidebar({ activePage, setActivePage, menuOpen, onClos
 
       {/* Grouped nav */}
       <nav className="flex-1 px-3 pt-4 pb-2 space-y-4 overflow-y-auto">
-        {MENU_GROUPS.map((group) => (
+        {myRole === 'Student' && [STUDENT_MENU].map((group) => (
+          <div key={group.label}>
+            <div className="px-3 pb-1.5 text-[9.5px] font-mono tracking-[0.22em] uppercase text-white/30 select-none">
+              {group.label}
+            </div>
+            <div className="space-y-1">
+              {group.items.map((item) => (
+                <button key={item.id} onClick={() => nav(item.id)}
+                  className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
+                    activePage === 'portal' ? 'text-white' : 'text-white/55 hover:text-white hover:bg-white/5'}`}>
+                  {activePage === 'portal' && (
+                    <motion.span layoutId="secnav-active" className="absolute inset-0 rounded-lg bg-white/10"
+                      transition={{ type: 'spring', bounce: 0.2, duration: 0.45 }} />
+                  )}
+                  <item.icon size={17.5} strokeWidth={2} className="relative z-10 text-[#ff9ea2]" />
+                  <span className="relative z-10 flex-1 min-w-0">
+                    <span className="block text-[13.5px] font-medium leading-tight">{item.label}</span>
+                    <span className="block text-[10.5px] leading-tight mt-px text-white/25">{item.hint}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        {myRole !== 'Student' && MENU_GROUPS.map((group) => (
           <div key={group.label}>
             <div className="px-3 pb-1.5 text-[9.5px] font-mono tracking-[0.22em] uppercase text-white/30 select-none">
               {group.label}
@@ -80,7 +109,8 @@ export default function SecSidebar({ activePage, setActivePage, menuOpen, onClos
             <div className="space-y-1">
               {group.items.filter((item) => (!item.officersOnly
                 || ['ExamOfficer', 'SchoolAdmin'].includes(myRole))
-                && (!item.adminsOnly || myRole === 'SchoolAdmin')).map((item) => {
+                && (!item.adminsOnly || myRole === 'SchoolAdmin')
+                && (!item.staffGate || myRole !== 'Student')).map((item) => {
                 const active = activePage === item.id;
                 return (
                   <button
@@ -117,10 +147,12 @@ export default function SecSidebar({ activePage, setActivePage, menuOpen, onClos
 
       {/* Role + sign out */}
       <div className="px-3 pb-3 space-y-1">
-        <div className="px-3 py-2 text-[11px] text-white/40 flex items-center gap-2">
-          <ChevronRight size={12} className="text-white/25" />
-          Signed in as <b className="text-white/60 font-medium">{myRole === 'SchoolAdmin' ? 'School Administrator' : myRole || 'staff'}</b>
-        </div>
+        {myRole !== 'Student' && (
+          <div className="px-3 py-2 text-[11px] text-white/40 flex items-center gap-2">
+            <ChevronRight size={12} className="text-white/25" />
+            Signed in as <b className="text-white/60 font-medium">{myRole === 'SchoolAdmin' ? 'School Administrator' : myRole || 'staff'}</b>
+          </div>
+        )}
         <button
           onClick={() => {
             try {

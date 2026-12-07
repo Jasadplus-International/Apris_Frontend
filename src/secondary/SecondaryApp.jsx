@@ -6,6 +6,8 @@ import StudentsPage from './pages/StudentsPage';
 import ScoreEntryPage from './pages/ScoreEntryPage';
 import ReviewPage from './pages/ReviewPage';
 import ReportCardsPage from './pages/ReportCardsPage';
+import ConventionsPage from './pages/ConventionsPage';
+import PortalPage from './pages/PortalPage';
 
 /* Crash guard: a broken page must never blank the whole app */
 class SecErrorBoundary extends React.Component {
@@ -38,9 +40,13 @@ export default function SecondaryApp({ onSignOut }) {
   const [activePage, setActivePage] = useState('dashboard');
   const [menuOpen, setMenuOpen] = useState(false);
   const [myRole, setMyRole] = useState('');
+  const isStudent = myRole === 'Student';
 
   useEffect(() => {
-    try { setMyRole(localStorage.getItem('arpis_role') || ''); } catch { /* no storage */ }
+    try {
+      setMyRole(localStorage.getItem('arpis_role') || '');
+      if (localStorage.getItem('arpis_role') === 'Student') setActivePage('portal');
+    } catch { /* no storage */ }
     const onExpired = () => onSignOut?.();
     window.addEventListener('arpis-session-expired', onExpired);
     return () => window.removeEventListener('arpis-session-expired', onExpired);
@@ -86,8 +92,10 @@ export default function SecondaryApp({ onSignOut }) {
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
               >
-                {activePage === 'dashboard' && <DashboardPage />}
-                {activePage === 'students' && <StudentsPage myRole={myRole} />}
+                {activePage === 'dashboard' && !isStudent && <DashboardPage />}
+                {activePage === 'students' && !isStudent && <StudentsPage myRole={myRole} />}
+                {activePage === 'conventions' && <ConventionsPage myRole={myRole} />}
+                {isStudent && <PortalPage />}
                 {activePage === 'scores' && <ScoreEntryPage myRole={myRole} />}
                 {activePage === 'review' && <ReviewPage myRole={myRole} />}
                 {activePage === 'reportcards' && <ReportCardsPage myRole={myRole} />}

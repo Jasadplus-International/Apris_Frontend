@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Award, Loader2, Printer, Users, FileDown, CircleCheck, AlertTriangle } from 'lucide-react';
-import { PageHeader, Button, EmptyState, Spinner } from '../../components/ui';
+import { Award, Loader2, Printer, FileDown, CircleCheck, AlertTriangle, MessageSquareText } from 'lucide-react';
+import { PageHeader, Button, EmptyState, Spinner, Modal } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
 
 const RED = '#c8282c';
@@ -26,6 +26,9 @@ export default function ReportCardsPage({ myRole }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState(null);
+  const [remarkRow, setRemarkRow] = useState(null);
+  const [remarkForm, setRemarkForm] = useState({ teacher: '', principal: '', present: '', absent: '' });
+  const [remarkBusy, setRemarkBusy] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -78,6 +81,36 @@ export default function ReportCardsPage({ myRole }) {
     } catch {
       setBanner({ kind: 'err', text: 'Could not reach the server.' });
     } finally { setBusy(false); }
+  };
+
+  const openRemarks = (r) => {
+    setRemarkRow(r);
+    setRemarkForm({
+      teacher: r.teacher_remark || '', principal: r.principal_remark || '',
+      present: r.attendance?.days_present ?? '', absent: r.attendance?.days_absent ?? '',
+    });
+  };
+
+  const saveRemarks = async (e) => {
+    e.preventDefault();
+    if (!remarkRow || remarkBusy) return;
+    setRemarkBusy(true);
+    try {
+      const r = await authFetch(`${API}/api/secondary/results/remarks`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          term_id: termId, student_id: remarkRow.student_id,
+          teacher_remark: remarkForm.teacher, principal_remark: remarkForm.principal,
+          attendance: { days_present: remarkForm.present, days_absent: remarkForm.absent },
+        }),
+      });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) setBanner({ kind: 'err', text: d?.detail || 'Saving failed.' });
+      else setBanner({ kind: 'ok', text: 'Remarks saved — republish to refresh the printed cards.' });
+      setRemarkRow(null);
+    } catch {
+      setBanner({ kind: 'err', text: 'Could not reach the server.' });
+    } finally { setRemarkBusy(false); }
   };
 
   const downloadAll = () => {
@@ -183,11 +216,17 @@ export default function ReportCardsPage({ myRole }) {
                         : <span className="text-mute">—</span>}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <a href={`${API}/api/secondary/results/student/${r.student_id}/report-card.pdf?term_id=${termId}`}
-                        target="_blank" rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold hover:opacity-80" style={{ color: RED }}>
-                        <FileDown size={14} /> PDF
-                      </a>
+                      <span className="inline-flex items-center gap-2">
+                        <button onClick={() => openRemarks(r)} title="Remarks & attendance"
+                          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-mute hover:text-ink">
+                          <MessageSquareText size={14} /> Remarks
+                        </button>
+                        <a href={`${API}/api/secondary/results/student/${r.student_id}/report-card.pdf?term_id=${termId}`}
+                          target="_blank" rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold hover:opacity-80" style={{ color: RED }}>
+                          <FileDown size={14} /> PDF
+                        </a>
+                      </span>
                     </td>
                   </motion.tr>
                 ))}
@@ -199,6 +238,45 @@ export default function ReportCardsPage({ myRole }) {
           </div>
         </div>
       )}
+
+      {/* ---------- remarks + attendance modal ---------- */}
+      <Modal open={!!remarkRow} onClose={() => setRemarkRow(null)} title={`Remarks — ${remarkRow?.name || ''}`}>
+        <form onSubmit={saveRemarks} className="space-y-4">
+          <div>
+            <label className="block text-[12px] font-semibold text-mute mb-1.5">Class teacher's remark</label>
+            <textarea rows={2} className="field" value={remarkForm.teacher}
+              onChange={(e) => setRemarkForm({ ...remarkForm, teacher: e.target.value })}
+              placeholder="e.g. A brilliant term — keep the momentum in mathematics." />
+          </div>
+          <div>
+            <label className="block text-[12px] font-semibold text-mute mb-1.5">Principal's remark</label>
+            <textarea rows={2} className="field" value={remarkForm.principal}
+              onChange={(e) => setRemarkForm({ ...remarkForm, principal: e.target.value })}
+              placeholder="e.g. Keep it up." />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[12px] font-semibold text-mute mb-1.5">Days present</label>
+              <input inputMode="numeric" className="field" value={remarkForm.present}
+                onChange={(e) => setRemarkForm({ ...remarkForm, present: e.target.value.replace(/[^\d]/g, '') })} />
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-mute mb-1.5">Days absent</label>
+              <input inputMode="numeric" className="field" value={remarkForm.absent}
+                onChange={(e) => setRemarkForm({ ...remarkForm, absent: e.target.value.replace(/[^\d]/g, '') })} />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2.5">
+            <Button type="button" variant="ghost" onClick={() => setRemarkRow(null)}>Cancel</Button>
+            <Button type="submit" disabled={remarkBusy || (!remarkForm.teacher.trim() && !remarkForm.principal.trim() && remarkForm.present === '' && remarkForm.absent === '')}>
+              Save remarks
+            </Button>
+          </div>
+          <p className="text-[11.5px] text-mute">
+            After saving, press <b>Publish</b> again (top right) to refresh the printed cards — republishing never changes marks.
+          </p>
+        </form>
+      </Modal>
     </div>
   );
 }
