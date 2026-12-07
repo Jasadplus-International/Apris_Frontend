@@ -5,6 +5,7 @@ import DashboardPage from './pages/DashboardPage';
 import StudentsPage from './pages/StudentsPage';
 import ScoreEntryPage from './pages/ScoreEntryPage';
 import ReviewPage from './pages/ReviewPage';
+import ReportCardsPage from './pages/ReportCardsPage';
 
 /* Crash guard: a broken page must never blank the whole app */
 class SecErrorBoundary extends React.Component {
@@ -89,6 +90,7 @@ export default function SecondaryApp({ onSignOut }) {
                 {activePage === 'students' && <StudentsPage myRole={myRole} />}
                 {activePage === 'scores' && <ScoreEntryPage myRole={myRole} />}
                 {activePage === 'review' && <ReviewPage myRole={myRole} />}
+                {activePage === 'reportcards' && <ReportCardsPage myRole={myRole} />}
               </motion.div>
             </AnimatePresence>
           </SecErrorBoundary>

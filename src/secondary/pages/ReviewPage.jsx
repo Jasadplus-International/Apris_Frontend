@@ -78,7 +78,7 @@ export default function ReviewPage({ myRole }) {
       <PageHeader
         eyebrow="Results · Review"
         title="Review & Publishing"
-        subtitle="Start reviews on submitted batches, return them with a note, or approve them. Publishing (and the report cards that follow) arrives with the next release."
+        subtitle="Start reviews on submitted batches, return them with a note, or approve them. Approved batches are ready to publish under Report Cards."
       />
 
       {banner && (
@@ -147,7 +147,7 @@ export default function ReviewPage({ myRole }) {
                 )}
                 {s.status === 'approved' && (
                   <span className="inline-flex items-center text-[12px] font-medium" style={{ color: '#17603c' }}>
-                    Approved — report cards follow publication (next release)
+                    Approved — ready to publish
                   </span>
                 )}
               </div>

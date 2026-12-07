@@ -1,0 +1,204 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Award, Loader2, Printer, Users, FileDown, CircleCheck, AlertTriangle } from 'lucide-react';
+import { PageHeader, Button, EmptyState, Spinner } from '../../components/ui';
+import { API, authFetch } from '../../lib/api';
+
+const RED = '#c8282c';
+
+const VERDICT_LABELS = {
+  promoted: 'Promoted',
+  promoted_on_trial: 'Promoted on trial',
+  advised_to_repeat: 'Advised to repeat',
+};
+
+/**
+ * Report Cards — the administrator's publishing desk: pick a term, approve
+ * everything is done, publish, then print branded report cards per student.
+ */
+export default function ReportCardsPage({ myRole }) {
+  const isAdmin = myRole === 'SchoolAdmin';
+  const [terms, setTerms] = useState([]);
+  const [termId, setTermId] = useState('');
+  const [classes, setClasses] = useState([]);
+  const [classId, setClassId] = useState('');
+  const [results, setResults] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [banner, setBanner] = useState(null);
+
+  useEffect(() => {
+    (async () => {
+      const [cr, sr] = await Promise.all([
+        authFetch(`${API}/api/secondary/classes`),
+        authFetch(`${API}/api/secondary/sessions`),
+      ]);
+      if (cr.ok) setClasses(await cr.json());
+      if (sr.ok) {
+        const sessions = await sr.json();
+        const active = sessions.find((s) => s.is_active) || sessions[0];
+        if (active) {
+          setTerms(active.terms.map((t) => ({ ...t, session: active.session_name })));
+          setTermId((active.terms.find((t) => t.is_current) || active.terms[0] || {}).id || '');
+        }
+      }
+    })();
+  }, []);
+
+  const currentTerm = useMemo(() => terms.find((t) => t.id === termId), [terms, termId]);
+
+  const load = useCallback(async () => {
+    if (!termId) return;
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({ term_id: termId });
+      if (classId) params.set('class_id', classId);
+      const r = await authFetch(`${API}/api/secondary/results/term/${termId}${classId ? `?class_id=${classId}` : ''}`);
+      if (r.ok) {
+        setResults(await r.json());
+        setBanner(null);
+      } else {
+        setResults(null);
+        setBanner(null); // unpublished → the CTA explains itself
+      }
+    } finally { setLoading(false); }
+  }, [termId, classId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const publish = async () => {
+    if (!termId || busy) return;
+    setBusy(true);
+    try {
+      const r = await authFetch(`${API}/api/secondary/results/publish?term_id=${termId}`, { method: 'POST' });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) setBanner({ kind: 'err', text: d?.detail || 'Publishing failed.' });
+      else setBanner({ kind: 'ok', text: d.message || 'Published.' });
+      load();
+    } catch {
+      setBanner({ kind: 'err', text: 'Could not reach the server.' });
+    } finally { setBusy(false); }
+  };
+
+  const downloadAll = () => {
+    if (!results) return;
+    for (const r of results.results) {
+      window.open(`${API}/api/secondary/results/student/${r.student_id}/report-card.pdf?term_id=${termId}`, '_blank');
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Results · Publishing"
+        title="Report Cards"
+        subtitle="Publish the term once the exam officer approves every batch — then print the branded report cards."
+        actions={isAdmin && currentTerm && !currentTerm.result_published && (
+          <Button icon={Award} onClick={publish} disabled={busy}>
+            {busy ? <Loader2 size={16} className="animate-spin" /> : null} Publish {currentTerm.session}, Term {currentTerm.term_number}
+          </Button>
+        )}
+      />
+
+      <div className="grid sm:grid-cols-2 gap-2.5 mb-5 max-w-2xl">
+        <select className="field" value={classId} onChange={(e) => setClassId(e.target.value)}>
+          <option value="">All class arms</option>
+          {classes.map((c) => <option key={c.id} value={c.id}>{c.display_name}</option>)}
+        </select>
+        <select className="field" value={termId} onChange={(e) => setTermId(e.target.value)}>
+          {terms.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.session} · Term {t.term_number}{t.result_published ? ' · published' : ''}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {banner && (
+        <div className="mb-5 rounded-xl border px-4 py-3 text-[13px] flex items-start gap-2"
+          style={banner.kind === 'ok'
+            ? { borderColor: '#bfe3cd', background: '#edf9f1', color: '#17603c' }
+            : { borderColor: '#f5c6c4', background: '#fdecec', color: '#a4241e' }}>
+          {banner.kind === 'ok' ? <CircleCheck size={14} className="mt-0.5" /> : <AlertTriangle size={14} className="mt-0.5" />}
+          <span className="flex-1">{banner.text}</span>
+          <button onClick={() => setBanner(null)} className="text-[12px] underline shrink-0 opacity-70 hover:opacity-100">dismiss</button>
+        </div>
+      )}
+
+      {loading ? <Spinner label="Checking publication…" /> : !results || results.results.length === 0 ? (
+        <EmptyState
+          icon={Award}
+          title={currentTerm?.result_published ? 'No published results in this class arm' : 'This term is not published yet'}
+          hint={isAdmin
+            ? 'The Publish button appears when the term is chosen. Every submitted batch must be approved by the exam officer first.'
+            : 'Publishing is done by the school administrator after the exam officer approves all batches.'}
+        />
+      ) : (
+        <div className="doc-sheet rounded-xl border border-line overflow-hidden">
+          <div className="px-4 py-3 border-b border-line bg-[#fafbfd] flex flex-wrap items-center gap-3 text-[12.5px]">
+            <CircleCheck size={14} style={{ color: '#1f7a4d' }} />
+            <span className="text-ink font-medium">Published</span>
+            <span className="text-mute">{new Date(results.published_at).toLocaleString()}</span>
+            <button onClick={downloadAll}
+              className="ml-auto inline-flex items-center gap-1.5 text-[12.5px] font-semibold hover:opacity-80"
+              style={{ color: RED }}>
+              <Printer size={14} /> Print report cards ({results.results.length})
+            </button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[13px]">
+              <thead>
+                <tr className="text-left text-[11px] font-mono uppercase tracking-[0.08em] text-mute border-b border-line bg-[#fafbfd]">
+                  <th className="px-4 py-3">Pos</th>
+                  <th className="px-4 py-3">Student</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Admission №</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Class arm</th>
+                  <th className="px-4 py-3 text-right">Total</th>
+                  <th className="px-4 py-3 text-right">Average</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Verdict</th>
+                  <th className="px-4 py-3 text-right">Report card</th>
+                </tr>
+              </thead>
+              <tbody>
+                {results.results.map((r, i) => (
+                  <motion.tr key={r.id}
+                    initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, delay: Math.min(i * 0.02, 0.4) }}
+                    className="border-b border-line/70 last:border-0 hover:bg-[#f7f9fc] transition-colors">
+                    <td className="px-4 py-3 font-mono tabular-nums">
+                      <span className="inline-grid place-items-center w-6 h-6 rounded-lg text-[11.5px] font-bold"
+                        style={r.position === 1 ? { background: '#fdf6e7', color: '#8a6a10' } : { background: '#f3f5f9', color: '#5b6a86' }}>
+                        {r.position}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 font-medium text-ink whitespace-nowrap">{r.name}</td>
+                    <td className="px-4 py-3 font-mono text-[12px] whitespace-nowrap">{r.admission_number}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{r.class}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{r.total_mark?.toFixed(1) ?? '—'}</td>
+                    <td className="px-4 py-3 text-right tabular-nums font-semibold">{r.average != null ? `${r.average}%` : '—'}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {r.promotion_verdict
+                        ? <span className="text-[11px] font-semibold rounded-full px-2 py-1"
+                            style={{ background: '#edf9f1', color: '#17603c' }}>{VERDICT_LABELS[r.promotion_verdict]}</span>
+                        : <span className="text-mute">—</span>}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <a href={`${API}/api/secondary/results/student/${r.student_id}/report-card.pdf?term_id=${termId}`}
+                        target="_blank" rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold hover:opacity-80" style={{ color: RED }}>
+                        <FileDown size={14} /> PDF
+                      </a>
+                    </td>
+                  </motion.tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="px-4 py-2.5 text-[11.5px] text-mute border-t border-line bg-[#fafbfd]">
+            {results.results.length} students{results.results[0]?.position_scope ? ` · positions by ${results.results[0].position_scope === 'arm' ? 'class arm' : 'level cohort'}` : ''}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
