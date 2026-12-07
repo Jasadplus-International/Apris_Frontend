@@ -23,7 +23,7 @@ import HelpGuide from './pages/HelpGuide';
 import Hub from './pages/Hub';
 import PlatformSecondary from './pages/PlatformSecondary';
 import SchoolEnquiry from './pages/SchoolEnquiry';
-import SecondaryApp from './pages/SecondaryApp';
+import SecondaryApp from './secondary/SecondaryApp';
 import { useInstitutionVersion, refreshInstitution } from './lib/useInstitution';
 import { API, authFetch } from './lib/api';
 
