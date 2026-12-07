@@ -1,20 +1,19 @@
 // Central API base — one place to configure (VITE_API_URL overrides for deployments).
-// Browsers resolve "localhost" differently (some pick IPv6 ::1, some IPv4),
-// so on startup we probe candidate bases and pin the one that actually answers.
-// When the page itself is NOT local (a client's device in a demo, or any LAN
-// visitor), "localhost" would point at the VISITOR'S machine — so the app
-// falls back to its own origin: the backend serves the built SPA, and the dev
-// server proxies /api, so the API rides the same host the page came from.
+// The app always calls its OWN origin: the backend serves the built SPA over the
+// API (single-origin deployment), and the dev server proxies /api to port 8000 —
+// so every request is same-origin and none of them depend on CORS settings.
+// VITE_API_URL stays as an escape hatch for unusual deployments.
 const _localnames = ['localhost', '127.0.0.1', '[::1]', '::1'];
-const _defaultBase = _localnames.includes(window.location.hostname)
-  ? 'http://localhost:8000'
-  : window.location.origin;
+const _isLocal = _localnames.includes(window.location.hostname);
+const _defaultBase = _isLocal ? '' : window.location.origin;
 
 export let API = import.meta.env.VITE_API_URL || _defaultBase;
 
 const probe = async () => {
-  const bases = [API, 'http://localhost:8000', 'http://127.0.0.1:8000', 'http://[::1]:8000']
-    .filter((b, i, all) => b && all.indexOf(b) === i); // de-dupe, pinned base first
+  const candidates = _isLocal
+    ? ['', 'http://localhost:8000', 'http://127.0.0.1:8000', 'http://[::1]:8000']
+    : [API];
+  const bases = candidates.filter((b, i, all) => all.indexOf(b) === i); // de-dupe, pinned first
   for (const base of bases) {
     try {
       const r = await fetch(`${base}/api/sanity-check`, { cache: 'no-store' });
