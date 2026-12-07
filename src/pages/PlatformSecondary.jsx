@@ -98,7 +98,7 @@ export default function PlatformSecondary({ onSignIn, onRegister, onBack, onOpen
               className="inline-flex items-center gap-2 rounded-xl bg-white text-[14px] font-semibold px-6 py-3.5 shadow-lg transition-transform hover:scale-[1.01]"
               style={{ color: RED_DEEP }}
             >
-              Register your school
+              Book a demo
             </button>
             <button
               onClick={onSignIn}

@@ -22,7 +22,7 @@ import UsersManager from './pages/UsersManager';
 import HelpGuide from './pages/HelpGuide';
 import Hub from './pages/Hub';
 import PlatformSecondary from './pages/PlatformSecondary';
-import RegisterSchool from './pages/RegisterSchool';
+import SchoolEnquiry from './pages/SchoolEnquiry';
 import SecondaryApp from './pages/SecondaryApp';
 import { useInstitutionVersion, refreshInstitution } from './lib/useInstitution';
 import { API, authFetch } from './lib/api';
@@ -189,8 +189,8 @@ function App() {
 
   if (view === 'register-school') {
     return (
-      <RegisterSchool
-        onDone={() => setView('signin-secondary')}
+      <SchoolEnquiry
+        onDone={() => setView('secondary-entry')}
         onBack={() => setView('secondary-entry')}
       />
     );

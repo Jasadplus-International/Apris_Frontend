@@ -1,40 +1,44 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, CheckCircle2, Loader2, Lock, User, Mail, School } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, Mail, MessageSquareText, PersonStanding, Phone, School } from 'lucide-react';
 import { API, APIReady } from '../lib/api';
 import jpLogoWhite from '../assets/jasadplus_logo_white.png';
 
 const RED = '#c8282c';
 const RED_DEEP = '#8f1f22';
 
-/** Register a secondary school on the ARPIS Secondary platform. */
-export default function RegisterSchool({ onDone, onBack }) {  const [name, setName] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
+/**
+ * ARPIS Secondary "register your school" page — a simple enquiry form. No
+ * passwords or accounts: the request goes to the platform team, who call the
+ * principal back to schedule a meeting or a live demo.
+ */
+export default function SchoolEnquiry({ onDone, onBack }) {
+  const [school, setSchool] = useState('');
+  const [person, setPerson] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(null);
+  const [reply, setReply] = useState(null);
 
   const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
-    if (password !== confirm) { setError('The two passwords do not match.'); return; }
     setBusy(true); setError('');
     try {
       await APIReady;
-      const r = await fetch(`${API}/api/secondary/register-school`, {
+      const r = await fetch(`${API}/api/secondary/request-call`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          school_name: name, admin_username: username.trim(),
-          admin_password: password, contact_email: email.trim(),
-        }),
+          school_name: school, contact_person: person.trim(),
+          phone: phone.trim(), email: email.trim(), message: message.trim(),
+          }),
       });
       const data = await r.json();
-      if (!r.ok) { setError(data.detail || 'Registration could not be submitted.'); return; }
-      setDone(data);
+      if (!r.ok) { setError(data.detail || 'Your request could not be sent.'); return; }
+      setReply(data);
     } catch {
       setError('Could not reach the server. Is the backend running?');
     } finally {
@@ -42,7 +46,7 @@ export default function RegisterSchool({ onDone, onBack }) {  const [name, setNa
     }
   };
 
-  if (done) {
+  if (reply) {
     return (
       <div className="min-h-screen font-sans relative overflow-hidden" style={{ background: `linear-gradient(150deg, ${RED_DEEP} 0%, ${RED} 72%, #e06064 125%)` }}>
         <div aria-hidden className="absolute inset-0 opacity-[0.06]" style={{ backgroundImage: 'linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)', backgroundSize: '44px 44px' }} />
@@ -50,30 +54,18 @@ export default function RegisterSchool({ onDone, onBack }) {  const [name, setNa
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
             className="doc-sheet rounded-2xl p-8 mt-36">
             <CheckCircle2 size={44} style={{ color: '#1f7a4d' }} strokeWidth={1.8} />
-            <h1 className="font-display text-2xl font-semibold text-ink tracking-tight mt-4">Registration received</h1>
-            <p className="text-[14px] text-mute mt-3 leading-relaxed">
-              <strong className="text-ink">{done.code && done.code.replace(/-/g, ' ')}</strong> — your
-              school's private records database is prepared and waiting for approval.
+            <h1 className="font-display text-2xl font-semibold text-ink tracking-tight mt-4">Request received</h1>
+            <p className="text-[14px] text-mute mt-3 leading-relaxed">{reply.message}</p>
+            <p className="text-[13px] text-mute leading-relaxed mt-3">
+              Prefer to reach us directly? Call <strong className="text-ink">+234 803 530 0989</strong>
+              {' '}or <strong className="text-ink">+44 7810 558239</strong>.
             </p>
-            <div className="mt-4 rounded-xl border border-line bg-[#fafbfd] px-4 py-3 text-[13px] text-mute leading-relaxed">
-              <div className="flex items-start gap-2.5">
-                <School size={15} className="mt-0.5 shrink-0" style={{ color: RED }} />
-                <span>
-                  The platform team, <strong className="text-ink">JasadPlus Services International</strong>,
-                  approves new schools shortly after signup. You will then sign in with the
-                  administrator account:
-                </span>
-              </div>
-            </div>
-            <div className="mt-3 font-mono text-[13.5px] text-ink bg-white border border-line rounded-lg px-4 py-2.5">
-              {username}
-            </div>
             <button
               onClick={onDone}
               className="mt-6 w-full inline-flex items-center justify-center gap-2 rounded-xl text-white font-semibold px-6 py-3.5 text-[14.5px] transition-opacity hover:opacity-90 shadow-lg"
               style={{ background: RED }}
             >
-              <Lock size={15} /> Back to sign in
+              Back to ARPIS Secondary
             </button>
           </motion.div>
           <div className="mt-auto py-8 text-center">
@@ -92,7 +84,7 @@ export default function RegisterSchool({ onDone, onBack }) {  const [name, setNa
 
       <div className="relative max-w-md mx-auto px-6 min-h-screen flex flex-col">
         <div className="pt-16 pb-10">
-          <button onClick={onBack || onDone} className="inline-flex items-center gap-1.5 text-white/60 hover:text-white text-[13px] transition-colors">
+          <button onClick={onBack} className="inline-flex items-center gap-1.5 text-white/60 hover:text-white text-[13px] transition-colors">
             <ArrowLeft size={14} /> Back
           </button>
           <motion.img
@@ -111,7 +103,7 @@ export default function RegisterSchool({ onDone, onBack }) {  const [name, setNa
             </div>
             <div>
               <h1 className="font-display text-xl font-semibold text-ink tracking-tight">Register your school</h1>
-              <p className="text-[12px] text-mute mt-0.5">Get ARPIS Secondary for your school</p>
+              <p className="text-[12px] text-mute mt-0.5">Leave your details — we call you back</p>
             </div>
           </div>
 
@@ -121,36 +113,37 @@ export default function RegisterSchool({ onDone, onBack }) {  const [name, setNa
               <div className="relative">
                 <School size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
                 <input autoFocus className="field icon" placeholder="e.g. Corona Secondary School, Agbara"
-                  value={name} onChange={(e) => setName(e.target.value)} />
+                  value={school} onChange={(e) => setSchool(e.target.value)} />
               </div>
             </div>
             <div>
-              <label className="block text-[12px] font-semibold text-mute mb-1.5">Administrator username</label>
+              <label className="block text-[12px] font-semibold text-mute mb-1.5">Your name</label>
               <div className="relative">
-                <User size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-                <input className="field icon" placeholder="e.g. school_admin"
-                  value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[12px] font-semibold text-mute mb-1.5">Password</label>
-                <input type="password" className="field" placeholder="8+ characters"
-                  value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-              </div>
-              <div>
-                <label className="block text-[12px] font-semibold text-mute mb-1.5">Confirm password</label>
-                <input type="password" className="field" placeholder="Repeat password"
-                  value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+                <PersonStanding size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
+                <input className="field icon" placeholder="e.g. Mrs Adaeze Ude (Principal)"
+                  value={person} onChange={(e) => setPerson(e.target.value)} />
               </div>
             </div>
             <div>
-              <label className="block text-[12px] font-semibold text-mute mb-1.5">Contact email</label>
+              <label className="block text-[12px] font-semibold text-mute mb-1.5">Phone number</label>
+              <div className="relative">
+                <Phone size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
+                <input type="tel" className="field icon" placeholder="0803 555 0989"
+                  value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-mute mb-1.5">Email <span className="font-normal">(optional)</span></label>
               <div className="relative">
                 <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
                 <input type="email" className="field icon" placeholder="registry@yourschool.edu.ng"
                   value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
               </div>
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-mute mb-1.5">Message <span className="font-normal">(optional)</span></label>
+              <textarea rows={3} className="field" placeholder="When would you like a demo? Anything we should know?"
+                value={message} onChange={(e) => setMessage(e.target.value)} />
             </div>
 
             {error && (
@@ -161,19 +154,19 @@ export default function RegisterSchool({ onDone, onBack }) {  const [name, setNa
 
             <button
               type="submit"
-              disabled={busy || !name.trim() || !username.trim() || !password || !email.trim()}
+              disabled={busy || !school.trim() || !person.trim() || !phone.trim()}
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl text-white font-semibold px-6 py-3.5 text-[14.5px] transition-opacity hover:opacity-90 disabled:opacity-45 shadow-lg"
               style={{ background: RED }}
             >
-              {busy ? <Loader2 size={17} className="animate-spin" /> : <School size={16} />}
-              {busy ? 'Provisioning…' : 'Register school'}
+              {busy ? <Loader2 size={17} className="animate-spin" /> : <MessageSquareText size={16} />}
+              {busy ? 'Sending…' : 'Send request'}
             </button>
           </form>
 
           <p className="mt-6 text-[11px] text-mute leading-relaxed">
-            Your school's records database is prepared immediately and held for approval by the
-            platform team, <strong className="text-ink">JasadPlus Services International</strong>. No other
-            school can see yours, and your data never leaves the school's own database.
+            No passwords here — this is an enquiry, not an account. The platform team,
+            <strong className="text-ink"> JasadPlus Services International</strong>, receives your
+            request and calls you back to schedule a meeting or a live demo for your school.
           </p>
         </motion.div>
 
