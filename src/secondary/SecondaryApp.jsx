@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import SecSidebar from './SecSidebar';
 import DashboardPage from './pages/DashboardPage';
 import StudentsPage from './pages/StudentsPage';
+import ScoreEntryPage from './pages/ScoreEntryPage';
+import ReviewPage from './pages/ReviewPage';
 
 /* Crash guard: a broken page must never blank the whole app */
 class SecErrorBoundary extends React.Component {
@@ -35,7 +37,6 @@ export default function SecondaryApp({ onSignOut }) {
   const [activePage, setActivePage] = useState('dashboard');
   const [menuOpen, setMenuOpen] = useState(false);
   const [myRole, setMyRole] = useState('');
-  const [version, setVersion] = useState(0); // remount key on session restore
 
   useEffect(() => {
     try { setMyRole(localStorage.getItem('arpis_role') || ''); } catch { /* no storage */ }
@@ -78,7 +79,7 @@ export default function SecondaryApp({ onSignOut }) {
           <SecErrorBoundary>
             <AnimatePresence mode="wait">
               <motion.div
-                key={activePage + version}
+                key={activePage}
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
@@ -86,6 +87,8 @@ export default function SecondaryApp({ onSignOut }) {
               >
                 {activePage === 'dashboard' && <DashboardPage />}
                 {activePage === 'students' && <StudentsPage myRole={myRole} />}
+                {activePage === 'scores' && <ScoreEntryPage myRole={myRole} />}
+                {activePage === 'review' && <ReviewPage myRole={myRole} />}
               </motion.div>
             </AnimatePresence>
           </SecErrorBoundary>

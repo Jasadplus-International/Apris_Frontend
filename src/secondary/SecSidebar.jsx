@@ -18,8 +18,8 @@ const MENU_GROUPS = [
     { id: 'sessions', label: 'Sessions & Terms', hint: 'Academic calendar', icon: CalendarRange, soon: true },
   ]},
   { label: 'Results', items: [
-    { id: 'scores', label: 'Score Entry', hint: 'CA & exam marks', icon: ClipboardEdit, soon: true },
-    { id: 'review', label: 'Review & Publishing', hint: 'Exam officer', icon: ClipboardCheck, soon: true },
+    { id: 'scores', label: 'Score Entry', hint: 'CA & exam marks', icon: ClipboardEdit },
+    { id: 'review', label: 'Review & Publishing', hint: 'Exam officer', icon: ClipboardCheck, officersOnly: true },
     { id: 'reportcards', label: 'Report Cards', hint: 'Printable outputs', icon: Award, soon: true },
   ]},
   { label: 'Administration', items: [
@@ -78,7 +78,8 @@ export default function SecSidebar({ activePage, setActivePage, menuOpen, onClos
               {group.label}
             </div>
             <div className="space-y-1">
-              {group.items.map((item) => {
+              {group.items.filter((item) => !item.officersOnly
+                || ['ExamOfficer', 'SchoolAdmin'].includes(myRole)).map((item) => {
                 const active = activePage === item.id;
                 return (
                   <button

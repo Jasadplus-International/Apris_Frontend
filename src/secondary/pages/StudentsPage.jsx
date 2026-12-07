@@ -84,8 +84,6 @@ export default function StudentsPage({ myRole }) {
     URL.revokeObjectURL(url);
   };
 
-  const openAdd = () => { setForm(emptyForm); setFormErr(''); setAddOpen(true); };
-
   const openEdit = (row) => {
     setForm({
       first_name: row.first_name, middle_name: row.middle_name || '', last_name: row.last_name,
@@ -171,7 +169,6 @@ export default function StudentsPage({ myRole }) {
     load();
   };
 
-  const classLabel = (id) => classes.find((c) => c.id === id)?.display_name;
 
   return (
     <div>

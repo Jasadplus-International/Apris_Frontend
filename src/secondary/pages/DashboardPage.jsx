@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Users, Layers, BookOpen, School, Sparkles } from 'lucide-react';
-import { PageHeader, StatCard, Spinner, EmptyState } from '../../components/ui';
+import { PageHeader, StatCard, Spinner } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
 
 /** Secondary school dashboard — live counts from the school's own database. */
