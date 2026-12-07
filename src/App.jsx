@@ -20,6 +20,10 @@ import RegisterInstitution from './pages/RegisterInstitution';
 import Approvals from './pages/Approvals';
 import UsersManager from './pages/UsersManager';
 import HelpGuide from './pages/HelpGuide';
+import Hub from './pages/Hub';
+import PlatformSecondary from './pages/PlatformSecondary';
+import RegisterSchool from './pages/RegisterSchool';
+import SecondaryApp from './pages/SecondaryApp';
 import { useInstitutionVersion, refreshInstitution } from './lib/useInstitution';
 import { API, authFetch } from './lib/api';
 
@@ -78,8 +82,9 @@ class ErrorBoundary extends Component {
 }
 
 function App() {
-  // 'landing' = public site, 'signin' = the sign-in screen, 'app' = the platform
-  const [view, setView] = useState('landing');
+  // The public front door is the JasadPlus hub with one entry page per
+  // product: 'landing' = ARPIS University, 'secondary-entry' = ARPIS Secondary.
+  const [view, setView] = useState('hub');
   const [activePage, setActivePage] = useState('dashboard');
   const [slipData, setSlipData] = useState({ studentId: '', sessionId: '' });
   const instVersion = useInstitutionVersion(); // pages remount when the university changes
@@ -103,7 +108,7 @@ function App() {
   // Dashboard workflow shortcuts navigate via custom event
   useEffect(() => {
     const off = (e) => setActivePage(e.detail);
-    const onExpired = () => { setSlipData({ studentId: '', sessionId: '' }); setView('signin'); setActivePage('dashboard'); };
+    const onExpired = () => { setSlipData({ studentId: '', sessionId: '' }); setView('hub'); setActivePage('dashboard'); };
     window.addEventListener('arpis-navigate', off);
     window.addEventListener('arpis-session-expired', onExpired);
     return () => {
@@ -118,39 +123,99 @@ function App() {
     const boot = async () => {
       let token = null;
       try { token = localStorage.getItem('arpis_token'); } catch {}
-      if (!token) return; // no session — stay on the public landing page
+      if (!token) return; // no session — stay on the public hub
+      let product = 'university';
+      try { product = localStorage.getItem('arpis_product') === 'secondary' ? 'secondary' : 'university'; } catch {}
       try {
         const r = await authFetch(`${API}/api/auth/me`);
         if (!r.ok) { // expired/invalid — drop the stale session
-          try { localStorage.removeItem('arpis_token'); localStorage.removeItem('arpis_role'); } catch {}
+          try { localStorage.removeItem('arpis_token'); localStorage.removeItem('arpis_role'); localStorage.removeItem('arpis_product'); } catch {}
           return;
         }
         const userData = await r.json();
         try { localStorage.setItem('arpis_role', userData.role || ''); } catch {}
         setMe({ role: userData.role || '', username: userData.username || '' });
-        if (userData.institution) {
+        if (product === 'secondary') {
           await refreshInstitution();
-          setView('app');
-        } else {
-          // operator token — the console's default instance stands; enter as-is
-          await refreshInstitution();
-          setView('app');
+          setView('secondary-app');
+          return;
         }
-      } catch { /* backend down — landing stays until signed in */ }
+        await refreshInstitution();
+        setView('app'); // university platform (operator token — the console's default instance stands)
+      } catch { /* backend down — the hub stays until signed in */ }
     };
     boot();
   }, []);
 
   if (view === 'privacy' || view === 'terms' || activePage === 'privacy' || activePage === 'terms') {
-    const back = () => { setView('landing'); setActivePage('dashboard'); };
+    const back = () => { setView('hub'); setActivePage('dashboard'); };
     if (view === 'terms' || activePage === 'terms' && view !== 'privacy') {
       return <TermsPage onBack={back} />;
     }
     return <PrivacyPolicy onBack={back} />;
   }
 
-  if (view === 'landing' || activePage === 'landing') {
-    return <Landing onEnter={() => { setView('signin'); setActivePage('dashboard'); }} onOpenDoc={(doc) => setView(doc)} />;
+  const openDoc = (doc) => { setView(doc); setActivePage('dashboard'); };
+
+  if (view === 'hub') {
+    return (
+      <Hub
+        onSelect={(product) => { setActivePage('dashboard'); setView(product === 'secondary' ? 'secondary-entry' : 'landing'); }}
+        onOpenDoc={openDoc}
+      />
+    );
+  }
+
+  if (view === 'secondary-entry') {
+    return (
+      <PlatformSecondary
+        onSignIn={() => setView('signin-secondary')}
+        onRegister={() => setView('register-school')}
+        onOpenDoc={openDoc}
+        onBack={() => setView('hub')}
+      />
+    );
+  }
+
+  if (view === 'signin-secondary') {
+    return (
+      <SignIn
+        product="secondary"
+        onSignedIn={() => setView('secondary-app')}
+        onBack={() => setView('secondary-entry')}
+      />
+    );
+  }
+
+  if (view === 'register-school') {
+    return (
+      <RegisterSchool
+        onDone={() => setView('signin-secondary')}
+        onBack={() => setView('secondary-entry')}
+      />
+    );
+  }
+
+  if (view === 'secondary-app') {
+    const onSignOut = () => {
+      try {
+        localStorage.removeItem('arpis_token');
+        localStorage.removeItem('arpis_role');
+        localStorage.removeItem('arpis_product');
+      } catch {}
+      setView('hub');
+    };
+    return <SecondaryApp onSignOut={onSignOut} />;
+  }
+
+  if (view === 'landing') {
+    return (
+      <Landing
+        onEnter={() => { setView('signin'); setActivePage('dashboard'); }}
+        onOpenDoc={openDoc}
+        onBack={() => setView('hub')}
+      />
+    );
   }
 
   if (view === 'signin') {

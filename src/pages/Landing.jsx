@@ -1,7 +1,7 @@
 ﻿import { motion } from 'framer-motion';
 import {
   Upload, Database, FileSpreadsheet, ScrollText, ClipboardEdit,
-  GraduationCap, ShieldCheck, ArrowRight, Lock, Printer, Globe2,
+  GraduationCap, ShieldCheck, ArrowRight, ArrowLeft, Lock, Printer, Globe2,
   Mail, Phone, MapPin, ChevronRight, Sparkles, RefreshCw,
   ExternalLink, Fingerprint, Printer as PrinterIcon,
 } from 'lucide-react';
@@ -117,13 +117,20 @@ const work = [
   },
 ];
 
-export default function Landing({ onEnter, onOpenDoc }) {
+export default function Landing({ onEnter, onOpenDoc, onBack }) {
   return (
     <div className="min-h-screen font-sans" style={{ background: '#f4f7fb', color: '#16233c' }}>
       {/* ===== TOP BAR ===== */}
       <header className="sticky top-0 z-40 backdrop-blur border-b border-white/10" style={{ background: BLUE_DEEP }}>
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <img src={jpLogoWhite} alt="JasadPlus Services International" className="h-11 object-contain" />
+          <div className="flex items-center gap-4 min-w-0">
+            {onBack && (
+              <button onClick={onBack} className="inline-flex items-center gap-1.5 text-white/60 hover:text-white text-[13px] transition-colors shrink-0">
+                <ArrowLeft size={14} /> JasadPlus
+              </button>
+            )}
+            <img src={jpLogoWhite} alt="JasadPlus Services International" className="h-11 object-contain" />
+          </div>
           <div className="hidden md:flex items-center gap-7 text-[13px] text-white/60">
             <a href="#features" className="hover:text-white transition-colors">Features</a>
             <a href="#onboarding" className="hover:text-white transition-colors">Onboarding</a>

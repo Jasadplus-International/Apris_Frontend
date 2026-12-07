@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Lock, User, ArrowLeft, Loader2, GraduationCap } from 'lucide-react';
+import { Lock, User, ArrowLeft, Loader2, GraduationCap, School } from 'lucide-react';
 import { API, APIReady, authFetch } from '../lib/api';
 import { refreshInstitution } from '../lib/useInstitution';
 import jpLogoWhite from '../assets/jasadplus_logo_white.png';
 
 const RED = '#c8282c';
+const RED_DEEP = '#8f1f22';
 const BLUE_DEEP = '#1b3a6b';
 const BLUE = '#2c5697';
 
-export default function SignIn({ onSignedIn, onBack, onRegister }) {
+export default function SignIn({ onSignedIn, onBack, onRegister, product = 'university' }) {
+  const secondary = product === 'secondary';
+  const [schoolCode, setSchoolCode] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -21,6 +24,7 @@ export default function SignIn({ onSignedIn, onBack, onRegister }) {
     try {
       localStorage.setItem('arpis_token', data.access_token);
       localStorage.setItem('arpis_role', data.role || '');
+      localStorage.setItem('arpis_product', product);
     } catch {}
     await refreshInstitution();
     onSignedIn(data);
@@ -29,10 +33,29 @@ export default function SignIn({ onSignedIn, onBack, onRegister }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!username.trim() || !password || busy) return;
+    if (secondary && !schoolCode.trim()) return;
     setBusy(true);
     setError('');
     try {
       await APIReady;
+      if (secondary) {
+        // school-code sign-in: students use their admission number, staff their
+        // username — resolved inside their school's own database.
+        const r = await authFetch(`${API}/api/auth/secondary/school-login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ school_code: schoolCode.trim(), username: username.trim(), password }),
+        });
+        if (!r.ok) {
+          const detail = await r.json().catch(() => null);
+          setError(detail?.detail || 'Incorrect school code, username or password.');
+          return;
+        }
+        const data = await r.json();
+        if (data.mfa_required) { setMfa(data); setBusy(false); return; }
+        await finish(data);
+        return;
+      }
       const body = new URLSearchParams({ username: username.trim(), password, grant_type: 'password' });
       const r = await authFetch(`${API}/api/auth/login`, {
         method: 'POST',
@@ -79,7 +102,9 @@ export default function SignIn({ onSignedIn, onBack, onRegister }) {
   };
 
   return (
-    <div className="min-h-screen font-sans relative overflow-hidden" style={{ background: `linear-gradient(150deg, ${BLUE_DEEP} 0%, ${BLUE} 82%, #3e7cc4 130%)` }}>
+    <div className="min-h-screen font-sans relative overflow-hidden" style={{ background: secondary
+      ? `linear-gradient(150deg, ${RED_DEEP} 0%, ${RED} 72%, #e06064 125%)`
+      : `linear-gradient(150deg, ${BLUE_DEEP} 0%, ${BLUE} 82%, #3e7cc4 130%)` }}>
       {/* ledger grid backdrop */}
       <div
         aria-hidden
@@ -91,7 +116,7 @@ export default function SignIn({ onSignedIn, onBack, onRegister }) {
         {/* top */}
         <div className="pt-16 pb-10">
           <button onClick={onBack} className="inline-flex items-center gap-1.5 text-white/60 hover:text-white text-[13px] transition-colors">
-            <ArrowLeft size={14} /> Back to home
+            <ArrowLeft size={14} /> {secondary ? 'ARPIS Secondary home' : 'Back to home'}
           </button>
           <motion.img
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
@@ -105,12 +130,18 @@ export default function SignIn({ onSignedIn, onBack, onRegister }) {
           className="doc-sheet rounded-2xl p-8"
         >
           <div className="flex items-center gap-3 pb-5 border-b border-line">
-            <div className="w-10 h-10 rounded-xl grid place-items-center shrink-0" style={{ background: BLUE }}>
-              <GraduationCap size={19} className="text-white" strokeWidth={2} />
+            <div className="w-10 h-10 rounded-xl grid place-items-center shrink-0" style={{ background: secondary ? RED : BLUE }}>
+              {secondary
+                ? <School size={19} className="text-white" strokeWidth={2} />
+                : <GraduationCap size={19} className="text-white" strokeWidth={2} />}
             </div>
             <div>
-              <h1 className="font-display text-xl font-semibold text-ink tracking-tight">Sign in</h1>
-              <p className="text-[12px] text-mute mt-0.5">Enter your institution account</p>
+              <h1 className="font-display text-xl font-semibold text-ink tracking-tight">
+                {secondary ? 'Sign in to your school' : 'Sign in'}
+              </h1>
+              <p className="text-[12px] text-mute mt-0.5">
+                {secondary ? 'ARPIS Secondary · your school code first' : 'Enter your institution account'}
+              </p>
             </div>
           </div>
 
@@ -149,14 +180,31 @@ export default function SignIn({ onSignedIn, onBack, onRegister }) {
             </form>
           ) : (
           <form onSubmit={submit} className="pt-6 space-y-4">
+            {secondary && (
+              <div>
+                <label className="block text-[12px] font-semibold text-mute mb-1.5">School code</label>
+                <div className="relative">
+                  <School size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
+                  <input
+                    autoFocus
+                    className="field icon"
+                    placeholder="From your approval email, e.g. corona-secondary"
+                    value={schoolCode}
+                    onChange={(e) => setSchoolCode(e.target.value.replace(/[^a-z0-9-]/gi, ''))}
+                  />
+                </div>
+              </div>
+            )}
             <div>
-              <label className="block text-[12px] font-semibold text-mute mb-1.5">Username</label>
+              <label className="block text-[12px] font-semibold text-mute mb-1.5">
+                {secondary ? 'Username or admission number' : 'Username'}
+              </label>
               <div className="relative">
                 <User size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
                 <input
-                  autoFocus
+                  autoFocus={!secondary}
                   className="field icon"
-                  placeholder="e.g. registry_admin"
+                  placeholder={secondary ? 'e.g. CRS/2026/0001' : 'e.g. registry_admin'}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
@@ -186,7 +234,7 @@ export default function SignIn({ onSignedIn, onBack, onRegister }) {
 
             <button
               type="submit"
-              disabled={busy || !username.trim() || !password}
+              disabled={busy || !username.trim() || !password || (secondary && !schoolCode.trim())}
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl text-white font-semibold px-6 py-3.5 text-[14.5px] transition-opacity hover:opacity-90 disabled:opacity-45 shadow-lg"
               style={{ background: RED }}
             >
@@ -197,18 +245,21 @@ export default function SignIn({ onSignedIn, onBack, onRegister }) {
           )}
 
           <p className="mt-6 text-[11px] text-mute leading-relaxed">
-            Your account is issued by your institution&rsquo;s registry. If you have forgotten
-            your password, contact your institution&rsquo;s administrator.
+            {secondary
+              ? 'Students sign in with their admission number and school code. If you have forgotten your password, ask your school administrator.'
+              : 'Your account is issued by your institution’s registry. If you have forgotten your password, contact your institution’s administrator.'}
           </p>
         </motion.div>
 
         {/* Public self-service onboarding */}
-        <button
-          onClick={onRegister}
-          className="mt-5 w-full text-center text-[13px] text-white/60 hover:text-white transition-colors"
-        >
-          New institution? <span className="underline decoration-2" style={{ textDecorationColor: RED }}>Register your university</span>
-        </button>
+        {!secondary && (
+          <button
+            onClick={onRegister}
+            className="mt-5 w-full text-center text-[13px] text-white/60 hover:text-white transition-colors"
+          >
+            New institution? <span className="underline decoration-2" style={{ textDecorationColor: RED }}>Register your university</span>
+          </button>
+        )}
 
         <div className="mt-auto py-8 text-center">
           <p className="text-[10.5px] font-mono tracking-[0.2em] uppercase text-white/40">
