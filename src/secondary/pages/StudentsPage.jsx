@@ -32,7 +32,7 @@ const emptyForm = {
  * Student Registry — records, admission numbers and class enrollments.
  * SchoolAdmin edits; Teachers and Exam Officers read.
  */
-export default function StudentsPage({ myRole }) {
+export default function StudentsPage({ myRole, openProfile }) {
   const isAdmin = myRole === 'SchoolAdmin';
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
@@ -277,7 +277,12 @@ export default function StudentsPage({ myRole }) {
                   >
                     <td className="px-4 py-3 font-mono text-[12.5px] text-ink whitespace-nowrap">{s.admission_number}</td>
                     <td className="px-4 py-3 font-medium text-ink whitespace-nowrap">
-                      {s.name}
+                      <button onClick={() => openProfile?.(s.id)}
+                        title="Open profile"
+                        className="text-ink hover:underline decoration-2"
+                        style={{ textDecorationColor: '#c8282c' }}>
+                        {s.name}
+                      </button>
                       {s.status !== 'active' && (
                         <span className="ml-2 text-[10px] font-mono uppercase tracking-wide text-mute border border-line rounded px-1.5 py-0.5">{s.status}</span>
                       )}

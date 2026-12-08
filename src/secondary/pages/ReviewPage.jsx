@@ -124,6 +124,7 @@ export default function ReviewPage({ myRole }) {
               </div>
               <div className="mt-2 text-[12px] text-mute">
                 Entered by {s.entered_by}
+                {s.reviewed_by && <> · reviewed by <b>{s.reviewed_by}</b></>}
                 {s.comment && <> · <b>{s.comment}</b></>}
               </div>
               <div className="mt-3 flex flex-wrap gap-2.5">

@@ -7,6 +7,8 @@ import ScoreEntryPage from './pages/ScoreEntryPage';
 import ReviewPage from './pages/ReviewPage';
 import ReportCardsPage from './pages/ReportCardsPage';
 import ConventionsPage from './pages/ConventionsPage';
+import StudentProfilePage from './pages/StudentProfilePage';
+import StaffDirectoryPage from './pages/StaffPage';
 import PortalPage from './pages/PortalPage';
 
 /* Crash guard: a broken page must never blank the whole app */
@@ -40,6 +42,7 @@ export default function SecondaryApp({ onSignOut }) {
   const [activePage, setActivePage] = useState('dashboard');
   const [menuOpen, setMenuOpen] = useState(false);
   const [myRole, setMyRole] = useState('');
+  const [profileStudent, setProfileStudent] = useState(null);
   const isStudent = myRole === 'Student';
 
   useEffect(() => {
@@ -93,7 +96,15 @@ export default function SecondaryApp({ onSignOut }) {
                 transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
               >
                 {activePage === 'dashboard' && !isStudent && <DashboardPage myRole={myRole} setActivePage={setActivePage} />}
-                {activePage === 'students' && !isStudent && <StudentsPage myRole={myRole} />}
+                {activePage === 'students' && !isStudent && <StudentsPage myRole={myRole} openProfile={(sid) => { setProfileStudent(sid); setActivePage('student-profile'); }} />
+                }
+                {activePage === 'student-profile' && !isStudent && (
+                  <StudentProfilePage studentId={profileStudent} myRole={myRole}
+                    onBack={() => setActivePage('students')} />
+                )}
+                {activePage === 'staff' && !isStudent && (
+                  <StaffDirectoryPage myRole={myRole} />
+                )}
                 {activePage === 'conventions' && <ConventionsPage myRole={myRole} />}
                 {isStudent && <PortalPage />}
                 {activePage === 'scores' && <ScoreEntryPage myRole={myRole} />}
