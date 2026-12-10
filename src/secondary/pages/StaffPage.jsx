@@ -28,13 +28,23 @@ function initials(name) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]?.toUpperCase()).join('');
 }
 
-function Photo({ userId, hasPhoto, name, size = 44 }) {
+function Photo({ userId, hasPhoto, name, size = 44, tick = 0 }) {
   const [failed, setFailed] = useState(!hasPhoto);
-  const url = `${API}/api/secondary/staff/${userId}/photo`;
+  const [url, setUrl] = useState(null);
+  useEffect(() => {
+    setFailed(!hasPhoto);
+    if (!hasPhoto) return;
+    let alive = true;
+    authFetch(`${API}/api/secondary/staff/${userId}/photo?v=${tick}`)
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => { if (alive && b) setUrl(URL.createObjectURL(b)); else if (alive) setFailed(true); })
+      .catch(() => alive && setFailed(true));
+    return () => { alive = false; };
+  }, [userId, hasPhoto, tick]);
   return (
     <div className="rounded-xl overflow-hidden border border-line bg-[#eef2f8] grid place-items-center shrink-0"
       style={{ width: size, height: size }}>
-      {!failed ? (
+      {!failed && url ? (
         <img src={url} alt={name} className="w-full h-full object-cover" onError={() => setFailed(true)} />
       ) : (
         <span className="font-display font-semibold text-mute" style={{ fontSize: size * 0.32 }}>{initials(name)}</span>

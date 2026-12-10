@@ -31,13 +31,21 @@ export default function StudentProfilePage({ studentId, myRole, onBack }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
+  const [photoUrl, setPhotoUrl] = useState(null);
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const r = await authFetch(`${API}/api/secondary/students/${studentId}`);
       if (r.ok) setS(await r.json());
+      // avatar needs the token too — fetch to a blob URL instead of a bare <img src>
+      const pr = await authFetch(`${API}/api/secondary/students/${studentId}/photo?v=${photoTick}`);
+      if (pr.ok) {
+        setPhotoUrl(URL.createObjectURL(await pr.blob()));
+      } else {
+        setPhotoFailed(true);
+      }
     } finally { setLoading(false); }
-  }, [studentId]);
+  }, [studentId, photoTick]);
 
   useEffect(() => { load(); setPhotoFailed(false); }, [load]);
 
@@ -113,8 +121,7 @@ export default function StudentProfilePage({ studentId, myRole, onBack }) {
       <div className="doc-sheet rounded-2xl border border-line p-6 flex flex-wrap items-center gap-6">
         <div className="relative w-24 h-24 rounded-2xl overflow-hidden border border-line bg-[#eef2f8] grid place-items-center shrink-0">
           {!photoFailed ? (
-            <img src={`${API}/api/secondary/students/${s.student_id}/photo?v=${photoTick}`}
-              alt={fullName} className="w-full h-full object-cover"
+            <img src={photoUrl || ''} alt={fullName} className="w-full h-full object-cover"
               onError={() => setPhotoFailed(true)} />
           ) : (
             <span className="font-display text-[26px] font-semibold text-mute">{initials(fullName)}</span>

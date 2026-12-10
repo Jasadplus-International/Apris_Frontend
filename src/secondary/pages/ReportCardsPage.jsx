@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Award, Loader2, Printer, FileDown, CircleCheck, AlertTriangle, MessageSquareText } from 'lucide-react';
+import { Award, Loader2, Printer, FileDown, CircleCheck, AlertTriangle, MessageSquareText, Mail, Upload } from 'lucide-react';
 import { PageHeader, Button, EmptyState, Spinner, Modal } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
 
@@ -29,6 +29,10 @@ export default function ReportCardsPage({ myRole }) {
   const [remarkRow, setRemarkRow] = useState(null);
   const [remarkForm, setRemarkForm] = useState({ teacher: '', principal: '', present: '', absent: '' });
   const [remarkBusy, setRemarkBusy] = useState(false);
+  const [signatures, setSignatures] = useState({}); // {kind: updated_at}
+  const [sigBusy, setSigBusy] = useState('');
+  const [emailBusy, setEmailBusy] = useState(null);
+  const [photoTick, setPhotoTick] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -69,6 +73,11 @@ export default function ReportCardsPage({ myRole }) {
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    authFetch(`${API}/api/secondary/signatures`).then((r) => (r.ok ? r.json() : {})).then(setSignatures).catch(() => {});
+  }, []);
+
+
   const publish = async () => {
     if (!termId || busy) return;
     setBusy(true);
@@ -81,6 +90,61 @@ export default function ReportCardsPage({ myRole }) {
     } catch {
       setBanner({ kind: 'err', text: 'Could not reach the server.' });
     } finally { setBusy(false); }
+  };
+
+  const uploadSignature = async (kind, e) => {
+    const file = e.target.files?.[0];
+    if (!file || sigBusy) return;
+    setSigBusy(kind);
+    const fd = new FormData();
+    fd.append('file', file);
+    const r = await authFetch(`${API}/api/secondary/signatures/${kind}`, { method: 'PUT', body: fd });
+    const d = await r.json().catch(() => null);
+    if (!r.ok) setBanner({ kind: 'err', text: d?.detail || 'Upload failed.' });
+    else setBanner({ kind: 'ok', text: 'Signature saved — it prints above every signature line.' });
+    setSigBusy('');
+    setPhotoTick((t) => t + 1);
+    authFetch(`${API}/api/secondary/signatures`).then((rr) => (rr.ok ? rr.json() : {})).then(setSignatures).catch(() => {});
+  };
+
+  const removeSignature = async (kind) => {
+    await authFetch(`${API}/api/secondary/signatures/${kind}`, { method: 'DELETE' });
+    setPhotoTick((t) => t + 1);
+    authFetch(`${API}/api/secondary/signatures`).then((rr) => (rr.ok ? rr.json() : {})).then(setSignatures).catch(() => {});
+  };
+
+  const emailCard = async (row) => {
+    if (emailBusy) return;
+    setEmailBusy(row.student_id);
+    try {
+      const r = await authFetch(`${API}/api/secondary/results/${termId}/email`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ student_id: row.student_id }),
+      });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) setBanner({ kind: 'err', text: d?.detail || 'Sending failed.' });
+      else if (d.sent > 0) setBanner({ kind: 'ok', text: `Report card emailed to ${row.name}'s guardian.` });
+      else {
+        const reason = d.failed?.[0]?.reason || 'no guardian email on file';
+        setBanner({ kind: 'err', text: `${row.name}: ${reason}` });
+      }
+    } finally { setEmailBusy(null); }
+  };
+
+  const emailAll = async () => {
+    if (emailBusy || !results) return;
+    setEmailBusy('all');
+    try {
+      const r = await authFetch(`${API}/api/secondary/results/${termId}/email`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) setBanner({ kind: 'err', text: d?.detail || 'Sending failed.' });
+      else {
+        const parts = [`${d.sent} emailed`, d.skipped_no_email ? `${d.skipped_no_email} skipped (no guardian email)` : '', (d.failed || []).filter((f) => f.reason !== 'no guardian email on file').length ? 'see log' : '']
+          .filter(Boolean);
+        setBanner({ kind: d.sent === 0 ? 'err' : 'ok', text: parts.join(' · ') || 'Nothing to send.' });
+      }
+    } finally { setEmailBusy(null); }
   };
 
   const openRemarks = (r) => {
@@ -168,6 +232,50 @@ export default function ReportCardsPage({ myRole }) {
         </select>
       </div>
 
+      {/* official signatures — admins only */}
+      {isAdmin && (
+        <div className="doc-sheet rounded-xl border border-line p-5 mb-5">
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <div>
+              <h3 className="font-display text-[15.5px] font-semibold text-ink">Official signatures</h3>
+              <p className="text-[12.5px] text-mute mt-1">PNG with a transparent background works best — these print above every signature line on published report cards.</p>
+            </div>
+            <button onClick={emailAll} disabled={emailBusy || !results || !results.results.length}
+              className="inline-flex items-center gap-2 rounded-lg text-white text-[12.5px] font-semibold px-4 py-2.5 hover:opacity-90 disabled:opacity-45 shadow"
+              style={{ background: '#c8282c' }}>
+              {emailBusy === 'all' ? <Loader2 size={15} className="animate-spin" /> : <Mail size={15} />}
+              Email all guardians{results?.results?.length ? ` (${results.results.length})` : ''}
+            </button>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4 mt-4">
+            {[['class_teacher', 'Class teacher signature'], ['principal', 'Principal signature']].map(([kind, label]) => (
+              <div key={kind} className="rounded-xl border border-line bg-[#fafbfd] p-4 flex items-center gap-4">
+                <div className="w-28 h-16 rounded-lg border border-line bg-white grid place-items-center overflow-hidden shrink-0">
+                  {signatures[kind] ? (
+                    <img src={`${API}/api/secondary/signatures/${kind}?v=${photoTick}`} alt={label} className="max-w-full max-h-full object-contain" />
+                  ) : (
+                    <span className="text-[10.5px] font-mono uppercase text-mute">empty</span>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13px] font-medium text-ink">{label}</div>
+                  <div className="flex items-center gap-2 mt-1.5">
+                    <label className="inline-flex items-center gap-1.5 text-[12px] font-semibold cursor-pointer" style={{ color: RED }}>
+                      {sigBusy === kind ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} Upload
+                      <input type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden disabled={sigBusy === kind}
+                        onChange={(e) => uploadSignature(kind, e)} />
+                    </label>
+                    {signatures[kind] && (
+                      <button onClick={() => removeSignature(kind)} className="text-[11.5px] text-mute hover:text-[#a4241e]">Remove</button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {banner && (
         <div className="mb-5 rounded-xl border px-4 py-3 text-[13px] flex items-start gap-2"
           style={banner.kind === 'ok'
@@ -241,6 +349,11 @@ export default function ReportCardsPage({ myRole }) {
                         <button onClick={() => openRemarks(r)} title="Remarks & attendance"
                           className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-mute hover:text-ink">
                           <MessageSquareText size={14} /> Remarks
+                        </button>
+                        <button onClick={() => emailCard(r)} title="Email to guardian"
+                          disabled={emailBusy === r.student_id || emailBusy === 'all'}
+                          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-mute hover:text-ink disabled:opacity-40">
+                          {emailBusy === r.student_id ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
                         </button>
                         <button onClick={() => staffPdf(r.student_id, termId,
                           `${String(r.name).replace(/[^A-Za-z0-9]+/g, '_')}_report-card.pdf`)}
