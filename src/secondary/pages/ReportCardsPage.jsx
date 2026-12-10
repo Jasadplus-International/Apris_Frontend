@@ -113,10 +113,31 @@ export default function ReportCardsPage({ myRole }) {
     } finally { setRemarkBusy(false); }
   };
 
-  const downloadAll = () => {
+  const staffPdf = async (studentId, termId, filename) => {
+    // PDFs need the Authorization header — a plain <a href> would ride with
+    // no token and be refused by the auth gate. Fetch to a blob, then open.
+    const r = await authFetch(`${API}/api/secondary/results/student/${studentId}/report-card.pdf?term_id=${termId}`);
+    if (!r.ok) {
+      const d = await r.json().catch(() => null);
+      setBanner({ kind: 'err', text: d?.detail || "The report card could not be opened." });
+      return;
+    }
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'report-card.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
+  const downloadAll = async () => {
     if (!results) return;
     for (const r of results.results) {
-      window.open(`${API}/api/secondary/results/student/${r.student_id}/report-card.pdf?term_id=${termId}`, '_blank');
+      await staffPdf(r.student_id, termId,
+        `${String(r.name).replace(/[^A-Za-z0-9]+/g, '_')}_${r.admission_number.replace(/[^A-Za-z0-9]+/g, '_')}_report-card.pdf`);
+      await new Promise((res) => setTimeout(res, 350)); // let the browser queue the downloads
     }
   };
 
@@ -221,11 +242,11 @@ export default function ReportCardsPage({ myRole }) {
                           className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-mute hover:text-ink">
                           <MessageSquareText size={14} /> Remarks
                         </button>
-                        <a href={`${API}/api/secondary/results/student/${r.student_id}/report-card.pdf?term_id=${termId}`}
-                          target="_blank" rel="noreferrer"
+                        <button onClick={() => staffPdf(r.student_id, termId,
+                          `${String(r.name).replace(/[^A-Za-z0-9]+/g, '_')}_report-card.pdf`)}
                           className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold hover:opacity-80" style={{ color: RED }}>
                           <FileDown size={14} /> PDF
-                        </a>
+                        </button>
                       </span>
                     </td>
                   </motion.tr>

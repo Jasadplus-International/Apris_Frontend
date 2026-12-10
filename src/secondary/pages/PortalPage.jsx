@@ -94,7 +94,18 @@ export default function PortalPage() {
                   <span className="font-mono text-[12.5px] text-mute">Average {res.average}%</span>
                 )}
                 <button
-                  onClick={() => window.open(`${API}/api/secondary/results/student/${data.profile.student_id}/report-card.pdf?term_id=${res.term_id}`, '_blank')}
+                  onClick={async () => {
+                    const r = await authFetch(`${API}/api/secondary/results/student/${data.profile.student_id}/report-card.pdf?term_id=${res.term_id}`);
+                    if (!r.ok) return;
+                    const url = URL.createObjectURL(await r.blob());
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `report_card_${data.profile.admission_number.replace(/[^A-Za-z0-9]+/g, '_')}_term${res.term}.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 4000);
+                  }}
                   className="ml-auto inline-flex items-center gap-1.5 text-[12.5px] font-semibold hover:opacity-80"
                   style={{ color: RED }}
                 >
