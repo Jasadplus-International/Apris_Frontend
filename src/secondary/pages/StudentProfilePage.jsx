@@ -32,6 +32,7 @@ export default function StudentProfilePage({ studentId, myRole, onBack }) {
   const [err, setErr] = useState('');
 
   const [photoUrl, setPhotoUrl] = useState(null);
+  const [banner, setBanner] = useState(null);
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -80,16 +81,24 @@ export default function StudentProfilePage({ studentId, myRole, onBack }) {
   const uploadPhoto = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!/\.(png|jpe?g)$/i.test(file.name) && !/^image\/(png|jpeg)$/.test(file.type)) {
+      setErr('Only PNG or JPEG photos are accepted.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setErr('Photos must be 2 MB or smaller.');
+      return;
+    }
     const fd = new FormData();
     fd.append('file', file);
     const r = await authFetch(`${API}/api/secondary/students/${studentId}/photo`, { method: 'PUT', body: fd });
     if (!r.ok) {
       const d = await r.json().catch(() => null);
-      setErr(d?.detail || 'The photo failed to upload.');
+      setErr(d?.detail || 'The photo failed to upload. Is the backend running?');
       return;
     }
+    setBanner({ kind: 'ok', text: 'Photo saved — it prints on the report card.' });
     setPhotoTick((t) => t + 1);
-    setPhotoFailed(false);
     load();
   };
 
@@ -128,7 +137,7 @@ export default function StudentProfilePage({ studentId, myRole, onBack }) {
           )}
           {isAdmin && (
             <label className="absolute bottom-0 inset-x-0 bg-ink/80 text-white text-[10px] text-center py-1 cursor-pointer hover:bg-ink transition-colors">
-              <Upload size={11} className="inline mx-0.5" /> photo
+              <Upload size={11} className="inline mx-0.5" /> {s.has_photo ? 'change photo' : 'add photo'}
               <input type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden onChange={uploadPhoto} />
             </label>
           )}
@@ -163,6 +172,14 @@ export default function StudentProfilePage({ studentId, myRole, onBack }) {
       </div>
 
       {/* medical alert banner */}
+      {banner && (
+        <div className="mt-4 rounded-xl border px-4 py-3 text-[13px]"
+          style={banner.kind === 'ok'
+            ? { borderColor: '#bfe3cd', background: '#edf9f1', color: '#17603c' }
+            : { borderColor: '#f5c6c4', background: '#fdecec', color: '#a4241e' }}>
+          <span className="flex-1">{banner.text}</span>
+        </div>
+      )}
       {s.health_notes && (
         <div className="mt-4 rounded-xl border px-4 py-3 text-[13px] flex items-start gap-2"
           style={{ borderColor: '#f0d9a8', background: '#fdf6e7', color: '#6b5518' }}>
