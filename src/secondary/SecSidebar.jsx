@@ -28,6 +28,7 @@ const MENU_GROUPS = [
     { id: 'reportcards', label: 'Report Cards', hint: 'Publish & print', icon: Award, adminsOnly: true },
   ]},
   { label: 'Administration', items: [
+    { id: 'promotion', label: 'Promotion', hint: 'End of session', icon: GraduationCap, adminsOnly: true },
     { id: 'staff', label: 'Staff & Teachers', hint: 'Records & reporting lines', icon: UserCog, adminsOnly: true },
     { id: 'settings', label: 'Settings', hint: 'Ranking & promotion', icon: Settings2, adminsOnly: true },
   ]},
