@@ -35,6 +35,7 @@ export default function ReportCardsPage({ myRole }) {
   const [signatures, setSignatures] = useState({}); // {kind: updated_at}
   const [sigBusy, setSigBusy] = useState('');
   const [emailBusy, setEmailBusy] = useState(null);
+  const [smsBusy, setSmsBusy] = useState('');
   const [photoTick, setPhotoTick] = useState(0);
 
   useEffect(() => {
@@ -174,6 +175,26 @@ export default function ReportCardsPage({ myRole }) {
     } finally { setEmailBusy(null); }
   };
 
+  const smsAll = async () => {
+    if (smsBusy || !results) return;
+    setSmsBusy('all');
+    try {
+      const r = await authFetch(`${API}/api/secondary/results/${termId}/notify-sms`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}),
+      });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) setBanner({ kind: 'err', text: d?.detail || 'The SMS request failed.' });
+      else {
+        const fail = (d.failed || []).filter((f) => !String(f.reason || '').startsWith('gateway is not configured'));
+        setBanner({
+          kind: d.sent === 0 && (d.failed || []).length ? 'err' : 'ok',
+          text: `${d.sent} sent` + (d.skipped_no_phone ? `, ${d.skipped_no_phone} without a guardian phone` : '') +
+            (fail.length ? `, ${fail.length} failed: ${fail[0].reason}` : d.sent === 0 && (d.failed || [])[0]?.error ? ` - ${d.failed[0].error}` : ''),
+        });
+      }
+    } finally { setSmsBusy(''); }
+  };
+
   const openRemarks = (r) => {
     setRemarkRow(r);
     setRemarkForm({
@@ -273,6 +294,12 @@ export default function ReportCardsPage({ myRole }) {
               {emailBusy === 'all' ? <Loader2 size={15} className="animate-spin" /> : <Mail size={15} />}
               Email all guardians{results?.results?.length ? ` (${results.results.length})` : ''}
             </button>
+          <button onClick={smsAll} disabled={smsBusy || !results || !results.results.length}
+            className="inline-flex items-center gap-2 rounded-lg text-white text-[12.5px] font-semibold px-4 py-2.5 hover:opacity-90 disabled:opacity-45 shadow"
+            style={{ background: '#2c5697' }}>
+            {smsBusy === 'all' ? <Loader2 size={15} className="animate-spin" /> : <MessageSquareText size={15} />}
+            SMS all parents{results?.results?.length ? ` (${results.results.length})` : ''}
+          </button>
           </div>
           <div className="grid sm:grid-cols-2 gap-4 mt-4">
             {[['class_teacher', 'Class teacher signature'], ['principal', 'Principal signature']].map(([kind, label]) => (
