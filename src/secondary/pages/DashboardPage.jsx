@@ -52,7 +52,7 @@ function TeacherHome({ setActivePage }) {
         </div>
       ) : (
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {data.assignments.map((a, i) => {
+          {data.assignments.map((a) => {
             const [label, extra] = STATUS_LABELS[a.status] || [a.status, ''];
             return (
               <div key={a.class_subject_id}

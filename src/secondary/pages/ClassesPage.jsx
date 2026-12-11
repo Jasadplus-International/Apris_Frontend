@@ -149,7 +149,7 @@ export default function ClassesPage({ myRole }) {
           <p className="text-[13px] text-mute mt-3">No class arms yet — e.g. JSS1 A, SS2 Science.</p>
         ) : (
           <div className="mt-4 grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
-            {classes.map((cls, i) => (
+            {classes.map((cls) => (
               <motion.div key={cls.id}
                 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: Math.min(i * 0.03, 0.4) }}

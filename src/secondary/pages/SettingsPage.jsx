@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
 import { Settings2, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { PageHeader, Button, Spinner } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';

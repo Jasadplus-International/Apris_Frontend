@@ -3,7 +3,7 @@ import {
   ArrowLeft, Pencil, Upload, Trash2, Loader2, User,
   GraduationCap, HeartPulse, Users2, Award, AlertTriangle,
 } from 'lucide-react';
-import { PageHeader, Button, Modal, Spinner, EmptyState } from '../../components/ui';
+import { Button, Modal, Spinner, EmptyState } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
 
 const RED = '#c8282c';
