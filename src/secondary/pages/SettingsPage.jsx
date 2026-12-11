@@ -33,6 +33,9 @@ export default function SettingsPage({ myRole }) {
         core_subjects: (d.promotion?.core_subjects || []).join(', '),
         admission_prefix: d.admission_prefix || 'ADM',
         attendance_required_pct: d.attendance_required_pct ?? 90,
+        school_phone: d.school_phone || '',
+        school_email: d.school_email || '',
+        school_address: d.school_address || '',
       });
     }
   }, []);
@@ -56,6 +59,9 @@ export default function SettingsPage({ myRole }) {
         },
         admission_prefix: form.admission_prefix,
         attendance_required_pct: form.attendance_required_pct,
+        school_phone: form.school_phone.trim(),
+        school_email: form.school_email.trim(),
+        school_address: form.school_address.trim(),
       };
       const r = await authFetch(`${API}/api/secondary/settings`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
@@ -122,7 +128,7 @@ export default function SettingsPage({ myRole }) {
 
         {/* cumulative */}
         <div className="doc-sheet rounded-xl border border-line p-5">
-          <h3 className="font-display text-[15.5px] font-semibold text-ink mb-4">Cumulative averages</h3>
+          <h3 className="font-display text-[15.5px] font-semibold text-ink mb-1">Cumulative averages</h3><p className="text-[12px] text-mute mb-3">How the third-term annual score is built from the three terms.</p>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <Label>Method</Label>
@@ -147,7 +153,7 @@ export default function SettingsPage({ myRole }) {
 
         {/* promotion */}
         <div className="doc-sheet rounded-xl border border-line p-5">
-          <h3 className="font-display text-[15.5px] font-semibold text-ink mb-4">Promotion (third-term verdicts)</h3>
+          <h3 className="font-display text-[15.5px] font-semibold text-ink mb-1">Promotion verdicts</h3><p className="text-[12px] text-mute mb-3">Thresholds the engine applies on the third-term annual average.</p>
           <div className="grid sm:grid-cols-4 gap-3">
             {[['Promotion average', 'promoted_at'], ['Trial band from', 'trial_min'],
               ['Repeat below', 'repeat_below'], ['Core pass mark', 'core_pass_at']].map(([l, k]) => (
@@ -162,6 +168,29 @@ export default function SettingsPage({ myRole }) {
             <Label>Core subjects (comma-separated)</Label>
             <input className="field w-full" value={form.core_subjects} disabled={!isAdmin}
               onChange={(e) => setForm({ ...form, core_subjects: e.target.value })} />
+          </div>
+        </div>
+
+        {/* school contact - prints on the report card header */}
+        <div className="doc-sheet rounded-xl border border-line p-5">
+          <h3 className="font-display text-[15.5px] font-semibold text-ink mb-1">School contact details</h3>
+          <p className="text-[12px] text-mute mb-4">Shown on every report card so parents can reach the school office.</p>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <Label>School phone</Label>
+              <input className="field" value={form.school_phone} disabled={!isAdmin}
+                onChange={(e) => setForm({ ...form, school_phone: e.target.value })} />
+            </div>
+            <div>
+              <Label>School email</Label>
+              <input className="field" value={form.school_email} disabled={!isAdmin}
+                onChange={(e) => setForm({ ...form, school_email: e.target.value })} />
+            </div>
+            <div className="sm:col-span-2">
+              <Label>School address</Label>
+              <input className="field" value={form.school_address} disabled={!isAdmin}
+                onChange={(e) => setForm({ ...form, school_address: e.target.value })} />
+            </div>
           </div>
         </div>
 

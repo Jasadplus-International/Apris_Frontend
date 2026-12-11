@@ -39,7 +39,7 @@ export default function StudentProfilePage({ studentId, myRole, onBack }) {
       const r = await authFetch(`${API}/api/secondary/students/${studentId}`);
       if (r.ok) setS(await r.json());
       // avatar needs the token too — fetch to a blob URL instead of a bare <img src>
-      const pr = await authFetch(`${API}/api/secondary/students/${studentId}/photo?v=${photoTick}`);
+      const pr = await authFetch(`${API}/api/secondary/students/${studentId}/photo?v=${photoTick}`, { cache: 'reload' });
       if (pr.ok) {
         setPhotoUrl(URL.createObjectURL(await pr.blob()));
       } else {
@@ -180,31 +180,17 @@ export default function StudentProfilePage({ studentId, myRole, onBack }) {
         )}
       </div>
 
-      {/* documents strip */}
-      <div className="doc-sheet rounded-xl border border-line px-5 py-4 mt-4 flex flex-wrap items-center gap-3">
+      {/* documents strip - opens in a new tab with the browser's PDF viewer */}
+      <div className="doc-sheet rounded-xl border border-line px-5 py-4 mt-4 flex flex-wrap items-center gap-4">
         <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-mute mr-2">Documents</span>
         <button onClick={async () => {
-          const r = await authFetch(`${API}/api/secondary/students/${s.student_id}/id-card.pdf`);
-          if (!r.ok) return;
-          const url = URL.createObjectURL(await r.blob());
-          const a = document.createElement('a');
-          a.href = url; a.download = `${s.admission_number.replace(/[^A-Za-z0-9]+/g, '_')}_id_card.pdf`;
-          document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 4000);
-        }} className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold hover:opacity-80" style={{ color: RED }}>
-          ID card
-        </button>
-        <button onClick={async () => {
           const r = await authFetch(`${API}/api/secondary/students/${s.student_id}/transcript.pdf`);
-          if (!r.ok) return;
-          const url = URL.createObjectURL(await r.blob());
-          const a = document.createElement('a');
-          a.href = url; a.download = `${s.admission_number.replace(/[^A-Za-z0-9]+/g, '_')}_transcript.pdf`;
-          document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          if (!r.ok) { setBanner({ kind: 'err', text: 'The transcript could not be opened.' }); return; }
+          window.open(URL.createObjectURL(await r.blob()), '_blank');
         }} className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold hover:opacity-80" style={{ color: RED }}>
-          Transcript
+          Transcript (new tab)
         </button>
+        <span className="text-[11px] text-mute">PDFs open in a viewer tab - use the viewer's download button to save.</span>
       </div>
 
       {/* medical alert banner */}

@@ -234,22 +234,15 @@ export default function ReportCardsPage({ myRole }) {
       setBanner({ kind: 'err', text: d?.detail || "The report card could not be opened." });
       return;
     }
-    const url = URL.createObjectURL(await r.blob());
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename || 'report-card.pdf';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    window.open(URL.createObjectURL(await r.blob()), '_blank');
   };
 
   const downloadAll = async () => {
     if (!results) return;
     for (const r of results.results) {
       await staffPdf(r.student_id, termId,
-        `${String(r.name).replace(/[^A-Za-z0-9]+/g, '_')}_${r.admission_number.replace(/[^A-Za-z0-9]+/g, '_')}_report-card.pdf`);
-      await new Promise((res) => setTimeout(res, 350)); // let the browser queue the downloads
+        `${String(r.name).replace(/[^A-Za-z0-9]+/g, '_')}_report-card.pdf`);
+      await new Promise((res) => setTimeout(res, 500)); // let each viewer tab open
     }
   };
 

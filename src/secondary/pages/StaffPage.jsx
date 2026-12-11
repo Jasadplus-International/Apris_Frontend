@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Users2, Loader2, Pencil, Upload, ShieldCheck, Award, User, Trash2,
+  Users2, Loader2, Pencil, Upload, ShieldCheck, Award, User, Trash2, UserPlus,
 } from 'lucide-react';
 import { PageHeader, Button, Modal, Spinner, EmptyState } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
@@ -33,9 +33,9 @@ function Photo({ userId, hasPhoto, name, size = 44, tick = 0 }) {
   const [url, setUrl] = useState(null);
   useEffect(() => {
     setFailed(!hasPhoto);
-    if (!hasPhoto) return;
+    if (!hasPhoto) { setUrl(null); return; }
     let alive = true;
-    authFetch(`${API}/api/secondary/staff/${userId}/photo?v=${tick}`)
+    authFetch(`${API}/api/secondary/staff/${userId}/photo?v=${tick}`, { cache: 'reload' })
       .then((r) => (r.ok ? r.blob() : null))
       .then((b) => { if (alive && b) setUrl(URL.createObjectURL(b)); else if (alive) setFailed(true); })
       .catch(() => alive && setFailed(true));
@@ -67,7 +67,12 @@ export default function StaffPage({ myRole }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [banner, setBanner] = useState(null);
-
+  const [addOpen, setAddOpen] = useState(false);
+  const [addForm, setAddForm] = useState({ role: 'Teacher', first_name: '', last_name: '',
+    username: '', email: '', title: '', qualification: '' });
+  const [addCreds, setAddCreds] = useState(null);
+  const [addBusy, setAddBusy] = useState(false);
+  const [photoTick, setPhotoTick] = useState(0);
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -77,6 +82,24 @@ export default function StaffPage({ myRole }) {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  const submitAddStaff = async (e) => {
+    e.preventDefault();
+    if (addBusy) return;
+    setAddBusy(true); setErr('');
+    try {
+      const r = await authFetch(`${API}/api/secondary/staff`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(addForm),
+      });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) { setBanner({ kind: 'err', text: d?.detail || 'Could not create the account.' }); return; }
+      setAddCreds({ username: d.username, password: d.password, role: d.role });
+      setAddOpen(false);
+      setBanner({ kind: 'ok', text: 'Staff account created - the password shows once.' });
+      load();
+    } finally { setAddBusy(false); }
+  };
 
   const openProfile = async (user) => {
     setSelected(null);
@@ -117,6 +140,7 @@ export default function StaffPage({ myRole }) {
     const fd = new FormData();
     fd.append('file', file);
     await authFetch(`${API}/api/secondary/staff/${selected.user_id}/photo`, { method: 'PUT', body: fd });
+    setPhotoTick((t) => t + 1);
     await openProfile(selected);
     setBanner({ kind: 'ok', text: 'Profile photo updated.' });
     load();
@@ -124,6 +148,7 @@ export default function StaffPage({ myRole }) {
 
   const removePhoto = async () => {
     await authFetch(`${API}/api/secondary/staff/${selected.user_id}/photo`, { method: 'DELETE' });
+    setPhotoTick((t) => t + 1);
     await openProfile(selected);
     load();
   };
@@ -135,6 +160,14 @@ export default function StaffPage({ myRole }) {
         title="Staff &amp; Teachers"
         subtitle="Who teaches and marks what, form classes, and the reporting line — the school's staff records."
       />
+
+      {isAdmin && (
+        <div className="flex justify-end mb-4">
+          <Button icon={UserPlus} onClick={() => { setAddForm({ role: 'Teacher', first_name: '', last_name: '', username: '', email: '', title: '', qualification: '' }); setAddCreds(null); setAddOpen(true); }}>
+            Add staff member
+          </Button>
+        </div>
+      )}
 
       {banner && (
         <div className="mb-5 rounded-xl border px-4 py-3 text-[13px]"
@@ -154,7 +187,7 @@ export default function StaffPage({ myRole }) {
               onClick={() => openProfile(p)}
               className="text-left doc-sheet rounded-xl border border-line p-5 hover:border-[#c8d0dd] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1b3a6b]">
               <div className="flex items-start gap-4">
-                <Photo userId={p.user_id} hasPhoto={p.has_photo} name={p.name} />
+                <Photo userId={p.user_id} hasPhoto={p.has_photo} name={p.name} tick={photoTick} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-display text-[16px] font-semibold text-ink truncate">{p.title ? `${p.title} ` : ''}{p.name}</span>
@@ -187,7 +220,7 @@ export default function StaffPage({ myRole }) {
           <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-5">
               <div className="relative">
-                <Photo userId={selected.user_id} hasPhoto={selected.has_photo} name={selected.name} size={76} />
+                <Photo userId={selected.user_id} hasPhoto={selected.has_photo} name={selected.name} size={76} tick={photoTick} />
                 {isAdmin && (
                   <>
                     <label className="absolute -bottom-2 -right-2 w-8 h-8 rounded-full grid place-items-center text-white cursor-pointer shadow-lg hover:opacity-90"
@@ -369,6 +402,78 @@ export default function StaffPage({ myRole }) {
           )}
           <Button type="submit" disabled={busy}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Pencil size={16} />} Save record</Button>
         </form>
+      </Modal>
+
+      {/* ---------- add staff modal ---------- */}
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add staff member">
+        {addCreds ? (
+          <div className="space-y-4">
+            <div className="rounded-xl border px-4 py-3 text-[13px]" style={{ borderColor: '#bfe3cd', background: '#edf9f1', color: '#17603c' }}>
+              Account created - the password is shown <b>now only</b>:
+            </div>
+            <div className="font-mono text-[13.5px] text-ink bg-white border border-line rounded-lg px-4 py-2.5">
+              {addCreds.username} · {addCreds.password}
+            </div>
+            <p className="text-[12px] text-mute">They sign in on the ARPIS Secondary page with this username and password, then change their details from the profile.</p>
+            <Button variant="ghost" onClick={() => { setAddOpen(false); setAddCreds(null); }}>Done</Button>
+          </div>
+        ) : (
+          <form onSubmit={submitAddStaff} className="space-y-4">
+            <div>
+              <label className="block text-[12px] font-semibold text-mute mb-1.5">Role</label>
+              <select className="field w-full" value={addForm.role}
+                onChange={(e) => setAddForm({ ...addForm, role: e.target.value })}>
+                <option value="Teacher">Teacher</option>
+                <option value="ExamOfficer">Exam Officer</option>
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[12px] font-semibold text-mute mb-1.5">First name *</label>
+                <input className="field" value={addForm.first_name}
+                  onChange={(e) => setAddForm({ ...addForm, first_name: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-[12px] font-semibold text-mute mb-1.5">Last name *</label>
+                <input className="field" value={addForm.last_name}
+                  onChange={(e) => setAddForm({ ...addForm, last_name: e.target.value })} />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-mute mb-1.5">Username *</label>
+              <div className="relative">
+                <User size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
+                <input className="field icon" placeholder="e.g. mr_okafor" value={addForm.username}
+                  onChange={(e) => setAddForm({ ...addForm, username: e.target.value.toLowerCase() })} />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-mute mb-1.5">Email (optional)</label>
+              <input className="field" value={addForm.email} autoComplete="email"
+                onChange={(e) => setAddForm({ ...addForm, email: e.target.value })} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[12px] font-semibold text-mute mb-1.5">Title</label>
+                <input className="field" placeholder="Mr., Mrs., Dr." value={addForm.title}
+                  onChange={(e) => setAddForm({ ...addForm, title: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-[12px] font-semibold text-mute mb-1.5">Qualification</label>
+                <input className="field" placeholder="B.Ed, NCE, PGDE" value={addForm.qualification}
+                  onChange={(e) => setAddForm({ ...addForm, qualification: e.target.value })} />
+              </div>
+            </div>
+            {err && (
+              <div className="text-[12.5px] rounded-lg px-3 py-2.5" style={{ background: '#fdecec', color: '#a4241e', border: '1px solid #f5c6c4' }}>
+                {err}
+              </div>
+            )}
+            <Button type="submit" icon={UserPlus} disabled={addBusy || !addForm.first_name.trim() || !addForm.last_name.trim() || !addForm.username.trim()}>
+              {addBusy ? <Loader2 size={16} className="animate-spin" /> : <UserPlus size={16} />} Create account
+            </Button>
+          </form>
+        )}
       </Modal>
     </div>
   );
