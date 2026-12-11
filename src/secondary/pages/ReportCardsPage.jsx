@@ -29,6 +29,9 @@ export default function ReportCardsPage({ myRole }) {
   const [remarkRow, setRemarkRow] = useState(null);
   const [remarkForm, setRemarkForm] = useState({ teacher: '', principal: '', present: '', absent: '' });
   const [remarkBusy, setRemarkBusy] = useState(false);
+  const [sendRow, setSendRow] = useState(null);        // prepare-and-email dialog
+  const [sendForm, setSendForm] = useState({ teacher: '', principal: '', present: '', absent: '' });
+  const [sendBusy, setSendBusy] = useState(false);
   const [signatures, setSignatures] = useState({}); // {kind: updated_at}
   const [sigBusy, setSigBusy] = useState('');
   const [emailBusy, setEmailBusy] = useState(null);
@@ -113,22 +116,46 @@ export default function ReportCardsPage({ myRole }) {
     authFetch(`${API}/api/secondary/signatures`).then((rr) => (rr.ok ? rr.json() : {})).then(setSignatures).catch(() => {});
   };
 
-  const emailCard = async (row) => {
-    if (emailBusy) return;
-    setEmailBusy(row.student_id);
+  const openSend = (row) => {
+    setSendForm({
+      teacher: r_teacherOf(row) || '',
+      principal: r_principalOf(row) || '',
+      present: row.attendance?.days_present ?? '',
+      absent: row.attendance?.days_absent ?? '',
+    });
+    setSendRow(row);
+  };
+
+  const r_teacherOf = (row) => row.teacher_remark || '';
+  const r_principalOf = (row) => row.principal_remark || '';
+
+  const sendPrepared = async (e) => {
+    e.preventDefault();
+    if (!sendRow || sendBusy) return;
+    setSendBusy(true);
     try {
+      // individual remarks + attendance first, then the email carries what was typed
+      const rr = await authFetch(`${API}/api/secondary/results/remarks`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          term_id: termId, student_id: sendRow.student_id,
+          teacher_remark: sendForm.teacher, principal_remark: sendForm.principal,
+          attendance: { days_present: sendForm.present, days_absent: sendForm.absent },
+        }),
+      });
+      const rd = await rr.json().catch(() => null);
+      if (!rr.ok) { setBanner({ kind: 'err', text: rd?.detail || 'Saving the remarks failed.' }); return; }
       const r = await authFetch(`${API}/api/secondary/results/${termId}/email`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ student_id: row.student_id }),
+        body: JSON.stringify({ student_id: sendRow.student_id }),
       });
       const d = await r.json().catch(() => null);
       if (!r.ok) setBanner({ kind: 'err', text: d?.detail || 'Sending failed.' });
-      else if (d.sent > 0) setBanner({ kind: 'ok', text: `Report card emailed to ${row.name}'s guardian.` });
-      else {
-        const reason = d.failed?.[0]?.reason || 'no guardian email on file';
-        setBanner({ kind: 'err', text: `${row.name}: ${reason}` });
-      }
-    } finally { setEmailBusy(null); }
+      else if (d.sent > 0) setBanner({ kind: 'ok', text: `${sendRow.name}'s report card emailed with these remarks.` });
+      else setBanner({ kind: 'err', text: `${sendRow.name}: ${d.failed?.[0]?.reason || 'no guardian email on file'}` });
+      setSendRow(null);
+      load();
+    } finally { setSendBusy(false); }
   };
 
   const emailAll = async () => {
@@ -350,10 +377,9 @@ export default function ReportCardsPage({ myRole }) {
                           className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-mute hover:text-ink">
                           <MessageSquareText size={14} /> Remarks
                         </button>
-                        <button onClick={() => emailCard(r)} title="Email to guardian"
-                          disabled={emailBusy === r.student_id || emailBusy === 'all'}
-                          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-mute hover:text-ink disabled:opacity-40">
-                          {emailBusy === r.student_id ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
+                        <button onClick={() => openSend(r)} title="Prepare & email to guardian"
+                          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-mute hover:text-ink">
+                          <Mail size={14} /> Send
                         </button>
                         <button onClick={() => staffPdf(r.student_id, termId,
                           `${String(r.name).replace(/[^A-Za-z0-9]+/g, '_')}_report-card.pdf`)}
@@ -409,6 +435,46 @@ export default function ReportCardsPage({ myRole }) {
           <p className="text-[11.5px] text-mute">
             After saving, press <b>Publish</b> again (top right) to refresh the printed cards — republishing never changes marks.
           </p>
+        </form>
+      </Modal>
+
+      {/* prepare & send: individual remarks before the email goes out */}
+      <Modal open={!!sendRow} onClose={() => setSendRow(null)} title={`Prepare report card - ${sendRow?.name || ''}`}>
+        <form onSubmit={sendPrepared} className="space-y-4">
+          <p className="text-[13px] text-mute">
+            These remarks are <b className="text-ink">individual to {sendRow?.name}</b> - they print on the
+            card under the signature lines. Everything else on the card is the same template.
+          </p>
+          <div>
+            <label className="block text-[12px] font-semibold text-mute mb-1.5">Class teacher's remark</label>
+            <textarea rows={2} className="field" value={sendForm.teacher}
+              onChange={(e) => setSendForm({ ...sendForm, teacher: e.target.value })}
+              placeholder="e.g. An outstanding term - keep the consistency next session." />
+          </div>
+          <div>
+            <label className="block text-[12px] font-semibold text-mute mb-1.5">Principal's remark</label>
+            <textarea rows={2} className="field" value={sendForm.principal}
+              onChange={(e) => setSendForm({ ...sendForm, principal: e.target.value })}
+              placeholder="e.g. Keep it up." />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[12px] font-semibold text-mute mb-1.5">Days present</label>
+              <input inputMode="numeric" className="field" value={sendForm.present}
+                onChange={(e) => setSendForm({ ...sendForm, present: e.target.value.replace(/[^\d]/g, '') })} />
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-mute mb-1.5">Days absent</label>
+              <input inputMode="numeric" className="field" value={sendForm.absent}
+                onChange={(e) => setSendForm({ ...sendForm, absent: e.target.value.replace(/[^\d]/g, '') })} />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2.5">
+            <Button type="button" variant="ghost" onClick={() => setSendRow(null)}>Cancel</Button>
+            <Button type="submit" icon={Mail} disabled={sendBusy}>
+              {sendBusy ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />} Save &amp; send to guardian
+            </Button>
+          </div>
         </form>
       </Modal>
     </div>
