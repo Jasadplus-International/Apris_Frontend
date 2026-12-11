@@ -18,8 +18,8 @@ const MENU_GROUPS = [
     { id: 'students', label: 'Student Registry', hint: 'Enrolment records', icon: Users },
   ]},
   { label: 'Academics', items: [
-    { id: 'classes', label: 'Classes & Subjects', hint: 'Class arms', icon: Layers, soon: true },
-    { id: 'sessions', label: 'Sessions & Terms', hint: 'Academic calendar', icon: CalendarRange, soon: true },
+    { id: 'classes', label: 'Classes & Subjects', hint: 'Class arms & mapping', icon: Layers },
+    { id: 'sessions', label: 'Sessions & Terms', hint: 'Academic calendar', icon: CalendarRange },
   ]},
   { label: 'Results', items: [
     { id: 'scores', label: 'Score Entry', hint: 'CA & exam marks', icon: ClipboardEdit },
@@ -29,7 +29,7 @@ const MENU_GROUPS = [
   ]},
   { label: 'Administration', items: [
     { id: 'staff', label: 'Staff & Teachers', hint: 'Records & reporting lines', icon: UserCog, adminsOnly: true },
-    { id: 'settings', label: 'Settings', hint: 'Grading & promotion', icon: Settings2, soon: true },
+    { id: 'settings', label: 'Settings', hint: 'Ranking & promotion', icon: Settings2, adminsOnly: true },
   ]},
 ];
 

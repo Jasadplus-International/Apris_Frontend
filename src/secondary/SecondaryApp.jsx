@@ -9,6 +9,9 @@ import ReportCardsPage from './pages/ReportCardsPage';
 import ConventionsPage from './pages/ConventionsPage';
 import StudentProfilePage from './pages/StudentProfilePage';
 import StaffDirectoryPage from './pages/StaffPage';
+import ClassesPage from './pages/ClassesPage';
+import SessionsPage from './pages/SessionsPage';
+import SettingsPage from './pages/SettingsPage';
 import PortalPage from './pages/PortalPage';
 
 /* Crash guard: a broken page must never blank the whole app */
@@ -105,6 +108,9 @@ export default function SecondaryApp({ onSignOut }) {
                 {activePage === 'staff' && !isStudent && (
                   <StaffDirectoryPage myRole={myRole} />
                 )}
+                {activePage === 'classes' && <ClassesPage myRole={myRole} />}
+                {activePage === 'sessions' && <SessionsPage myRole={myRole} />}
+                {activePage === 'settings' && <SettingsPage myRole={myRole} />}
                 {activePage === 'conventions' && <ConventionsPage myRole={myRole} />}
                 {isStudent && <PortalPage />}
                 {activePage === 'scores' && <ScoreEntryPage myRole={myRole} />}
