@@ -21,11 +21,15 @@ export default function AttendancePage({ myRole }) {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState(null);
-  const [isFormTeacher, setIsFormTeacher] = useState(true);
+  const [isFormTeacher] = useState(true);
 
   useEffect(() => {
+    let alive = true;
     authFetch(`${API}/api/secondary/classes`)
-      .then((r) => (r.ok ? r.json() : [])).then(setClasses);
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => { if (alive) setClasses(d); })
+      .catch(() => { alive && null; });
+    return () => { alive = false; };
   }, []);
 
   const load = useCallback(async (cl = classId, d = day) => {
