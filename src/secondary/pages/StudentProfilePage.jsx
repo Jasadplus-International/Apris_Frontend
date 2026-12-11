@@ -58,6 +58,7 @@ export default function StudentProfilePage({ studentId, myRole, onBack }) {
       blood_group: s.blood_group || '', genotype: s.genotype || '', previous_school: s.previous_school || '',
       house: s.house || '', health_notes: s.health_notes || '',
       guardian_name: s.guardian_name || '', guardian_phone: s.guardian_phone || '', guardian_email: s.guardian_email || '',
+      fee_status: s.fee_status || '',
     });
     setErr('');
     setEditOpen(true);
@@ -154,6 +155,14 @@ export default function StudentProfilePage({ studentId, myRole, onBack }) {
             {s.has_portal && (
               <span className="text-[10px] font-mono uppercase tracking-wide text-mute border border-line rounded-full px-2 py-0.5">portal on</span>
             )}
+            {s.fee_status && (
+              <span className="text-[10px] font-mono uppercase tracking-wide rounded-full px-2 py-0.5"
+                style={s.fee_status === 'paid'
+                  ? { background: '#edf9f1', color: '#17603c', border: '1px solid #bfe3cd' }
+                  : { background: '#fdf6e7', color: '#8a6a10', border: '1px solid #f0d9a8' }}>
+                fees: {s.fee_status === 'paid' ? 'paid' : s.fee_status === 'part_paid' ? 'part-paid' : 'owing'}
+              </span>
+            )}
           </div>
           <div className="text-[14px] text-mute mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
             <span className="font-mono">{s.admission_number}</span>
@@ -169,6 +178,33 @@ export default function StudentProfilePage({ studentId, myRole, onBack }) {
             <Button icon={Pencil} onClick={openEdit}>Edit profile</Button>
           </span>
         )}
+      </div>
+
+      {/* documents strip */}
+      <div className="doc-sheet rounded-xl border border-line px-5 py-4 mt-4 flex flex-wrap items-center gap-3">
+        <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-mute mr-2">Documents</span>
+        <button onClick={async () => {
+          const r = await authFetch(`${API}/api/secondary/students/${s.student_id}/id-card.pdf`);
+          if (!r.ok) return;
+          const url = URL.createObjectURL(await r.blob());
+          const a = document.createElement('a');
+          a.href = url; a.download = `${s.admission_number.replace(/[^A-Za-z0-9]+/g, '_')}_id_card.pdf`;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+        }} className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold hover:opacity-80" style={{ color: RED }}>
+          ID card
+        </button>
+        <button onClick={async () => {
+          const r = await authFetch(`${API}/api/secondary/students/${s.student_id}/transcript.pdf`);
+          if (!r.ok) return;
+          const url = URL.createObjectURL(await r.blob());
+          const a = document.createElement('a');
+          a.href = url; a.download = `${s.admission_number.replace(/[^A-Za-z0-9]+/g, '_')}_transcript.pdf`;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+        }} className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold hover:opacity-80" style={{ color: RED }}>
+          Transcript
+        </button>
       </div>
 
       {/* medical alert banner */}
@@ -320,6 +356,16 @@ export default function StudentProfilePage({ studentId, myRole, onBack }) {
             <div>
               <label className="block text-[12px] font-semibold text-mute mb-1.5">Medical notes</label>
               <input className="field" value={form.health_notes} onChange={(e) => setForm({ ...form, health_notes: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-mute mb-1.5">Fee status</label>
+              <select className="field" value={form.fee_status || ''}
+                onChange={(e) => setForm({ ...form, fee_status: e.target.value })}>
+                <option value="">Not set</option>
+                <option value="paid">Paid</option>
+                <option value="part_paid">Part-paid</option>
+                <option value="owing">Owing</option>
+              </select>
             </div>
           </div>
           <div className="border-t border-line pt-4">

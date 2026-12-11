@@ -48,12 +48,12 @@ export default function SecondaryApp({ onSignOut }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [myRole, setMyRole] = useState('');
   const [profileStudent, setProfileStudent] = useState(null);
-  const isStudent = myRole === 'Student';
+  const isStudent = myRole === 'Student' || myRole === 'Parent';
 
   useEffect(() => {
     try {
       setMyRole(localStorage.getItem('arpis_role') || '');
-      if (localStorage.getItem('arpis_role') === 'Student') setActivePage('portal');
+      if (['Student', 'Parent'].includes(localStorage.getItem('arpis_role'))) setActivePage('portal');
     } catch { /* no storage */ }
     const onExpired = () => onSignOut?.();
     window.addEventListener('arpis-session-expired', onExpired);

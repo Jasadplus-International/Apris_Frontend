@@ -80,7 +80,7 @@ export default function SecSidebar({ activePage, setActivePage, menuOpen, onClos
 
       {/* Grouped nav */}
       <nav className="flex-1 px-3 pt-4 pb-2 space-y-4 overflow-y-auto">
-        {myRole === 'Student' && [STUDENT_MENU].map((group) => (
+        {(myRole === 'Student' || myRole === 'Parent') && [STUDENT_MENU].map((group) => (
           <div key={group.label}>
             <div className="px-3 pb-1.5 text-[9.5px] font-mono tracking-[0.22em] uppercase text-white/30 select-none">
               {group.label}
@@ -104,7 +104,7 @@ export default function SecSidebar({ activePage, setActivePage, menuOpen, onClos
             </div>
           </div>
         ))}
-        {myRole !== 'Student' && MENU_GROUPS.map((group) => (
+        {myRole !== 'Student' && myRole !== 'Parent' && MENU_GROUPS.map((group) => (
           <div key={group.label}>
             <div className="px-3 pb-1.5 text-[9.5px] font-mono tracking-[0.22em] uppercase text-white/30 select-none">
               {group.label}
@@ -150,7 +150,7 @@ export default function SecSidebar({ activePage, setActivePage, menuOpen, onClos
 
       {/* Role + sign out */}
       <div className="px-3 pb-3 space-y-1">
-        {myRole !== 'Student' && (
+        {myRole !== 'Student' && myRole !== 'Parent' && (
           <div className="px-3 py-2 text-[11px] text-white/40 flex items-center gap-2">
             <ChevronRight size={12} className="text-white/25" />
             Signed in as <b className="text-white/60 font-medium">{myRole === 'SchoolAdmin' ? 'School Administrator' : myRole || 'staff'}</b>
