@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
 import {
   LayoutDashboard, Users, Layers, CalendarRange, ClipboardEdit, ClipboardCheck,
-  Award, UserCog, Settings2, LogOut, School, X, ChevronRight, Star,
+  Award, UserCog, Settings2, LogOut, School, X, ChevronRight, Star, CalendarCheck,
+  GraduationCap,
 } from 'lucide-react';
 import { useInstitution } from '../lib/useInstitution';
 import { API as API_BASE } from '../lib/api';
@@ -16,6 +17,7 @@ const MENU_GROUPS = [
   { label: 'Records', items: [
     { id: 'dashboard', label: 'Dashboard', hint: 'Overview', icon: LayoutDashboard },
     { id: 'students', label: 'Student Registry', hint: 'Enrolment records', icon: Users },
+    { id: 'attendance', label: 'Attendance', hint: 'Daily register', icon: CalendarCheck },
   ]},
   { label: 'Academics', items: [
     { id: 'classes', label: 'Classes & Subjects', hint: 'Class arms & mapping', icon: Layers },
