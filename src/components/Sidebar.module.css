@@ -1,0 +1,411 @@
+.sidebar {
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: var(--jp-sidebar-w);
+  height: 100vh;
+  flex: 0 0 var(--jp-sidebar-w);
+  background: var(--jp-nav-bg);
+  color: var(--jp-nav-text-strong);
+  border-right: 1px solid var(--jp-nav-border);
+  transition: transform var(--jp-dur-slow) var(--jp-ease);
+}
+
+.closed {
+  transform: translateX(-100%);
+}
+
+@media (min-width: 768px) {
+  .sidebar {
+    position: static;
+    transform: none;
+  }
+  .closed {
+    transform: none;
+  }
+}
+
+/* ---- brand --------------------------------------------------------------- */
+.brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--jp-nav-border);
+}
+
+.brandButton {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--jp-radius-sm);
+}
+
+.brandButton:focus-visible {
+  outline: 2px solid var(--jp-nav-accent);
+  outline-offset: 4px;
+}
+
+.logo {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: var(--jp-radius-md);
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 3px;
+  box-shadow: var(--jp-shadow-xs);
+}
+
+.logoFallback {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-brand-solid);
+  color: var(--jp-brand-contrast);
+  font-family: var(--jp-font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.brandText {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.brandName {
+  display: block;
+  margin: 0;
+  font-family: var(--jp-font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--jp-nav-text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brandSub {
+  display: block;
+  margin: 2px 0 0;
+  font-family: var(--jp-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: var(--jp-nav-text-faint);
+}
+
+.closeButton {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  color: var(--jp-nav-text);
+}
+
+@media (min-width: 768px) {
+  .closeButton {
+    display: none;
+  }
+}
+
+/* ---- tenant switcher ----------------------------------------------------- */
+.switcher {
+  position: relative;
+}
+
+.switcherSelect {
+  width: 100%;
+  appearance: none;
+  border: 1px solid var(--jp-nav-border);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-nav-bg-2);
+  color: var(--jp-nav-text);
+  font-family: var(--jp-font-sans);
+  font-size: 12px;
+  padding: 8px 32px 8px 10px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color var(--jp-dur) var(--jp-ease-standard), color var(--jp-dur) var(--jp-ease-standard);
+}
+
+.switcherSelect:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--jp-nav-text-strong);
+}
+
+.switcherSelect:focus-visible {
+  border-color: var(--jp-nav-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--jp-nav-accent) 22%, transparent);
+}
+
+.switcherSelect:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.switcherSelect option {
+  background: var(--jp-nav-bg-2);
+  color: var(--jp-nav-text-strong);
+}
+
+.switcherIcon {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--jp-nav-text-faint);
+}
+
+/* ---- nav ----------------------------------------------------------------- */
+.nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.groupLabel {
+  padding: 0 12px 4px;
+  font-family: var(--jp-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--jp-nav-text-faint);
+  user-select: none;
+}
+
+.groupItems {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: var(--jp-radius-sm);
+  background: transparent;
+  color: var(--jp-nav-text);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--jp-dur-fast) var(--jp-ease-standard), background-color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.item:hover {
+  color: var(--jp-nav-text-strong);
+  background: var(--jp-nav-hover);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--jp-nav-accent);
+  outline-offset: -2px;
+}
+
+.itemActive {
+  color: var(--jp-nav-text-strong);
+}
+
+.itemSoon {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.itemIcon {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  color: inherit;
+}
+
+.itemActive .itemIcon {
+  color: var(--jp-nav-accent);
+}
+
+.itemBody {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+}
+
+.itemLabel {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.itemHint {
+  display: block;
+  margin-top: 1px;
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: var(--jp-nav-text-faint);
+}
+
+.itemActive .itemHint {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.activePill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-nav-active);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.soonTag {
+  position: relative;
+  z-index: 1;
+  padding: 1px 6px;
+  border: 1px solid var(--jp-nav-border);
+  border-radius: var(--jp-radius-xs);
+  font-family: var(--jp-font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--jp-nav-text-faint);
+}
+
+/* ---- footer -------------------------------------------------------------- */
+.footerNav {
+  padding: 4px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.utilityItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: var(--jp-radius-sm);
+  background: transparent;
+  color: var(--jp-nav-text);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--jp-dur-fast) var(--jp-ease-standard), background-color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.utilityItem:hover {
+  color: var(--jp-nav-text-strong);
+  background: var(--jp-nav-hover);
+}
+
+.utilityItem:focus-visible {
+  outline: 2px solid var(--jp-nav-accent);
+  outline-offset: -2px;
+}
+
+.danger:hover {
+  color: var(--jp-nav-danger);
+}
+
+.roleLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px 8px;
+  font-size: 11px;
+  color: var(--jp-nav-text-faint);
+}
+
+.roleLine b {
+  color: var(--jp-nav-text);
+  font-weight: 500;
+}
+
+.footer {
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--jp-nav-border);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--jp-nav-text-faint);
+}
+
+.footerCaps {
+  font-family: var(--jp-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jp-nav-text);
+}
+
+.footer strong {
+  color: var(--jp-nav-text);
+  font-weight: 500;
+}
+
+.footerThemeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.themeToggle {
+  color: var(--jp-nav-text);
+  border: 1px solid var(--jp-nav-border);
+  background: var(--jp-nav-bg-2);
+}
+
+.themeToggle:hover {
+  color: var(--jp-nav-text-strong);
+  background: var(--jp-nav-hover);
+}
+
+/* ---- secondary product accent ------------------------------------------- */
+.secondaryLogo {
+  background: var(--jp-secondary-solid);
+  color: var(--jp-nav-text-strong);
+}
+.secondaryActive .itemIcon {
+  color: var(--jp-secondary);
+}
+
+
+/* Laptop/short viewports: one-line items keep all 12 destinations visible
+   without an invisible inner scroll. Tall screens keep the two-line hints. */
+@media (max-height: 960px) {
+  .itemHint {
+    display: none;
+  }
+  .item {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}

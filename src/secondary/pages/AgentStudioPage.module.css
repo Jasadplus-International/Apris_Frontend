@@ -1,0 +1,396 @@
+/* Agent Studio — cards for saved agents, the skill picker, and the run
+   result (summary, steps, findings, remark proposals). */
+
+.page {
+  display: block;
+}
+
+/* ---- agent cards --------------------------------------------------------- */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-3);
+  height: 100%;
+  padding: var(--jp-space-4);
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface);
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--jp-space-3);
+}
+
+.cardTitleWrap {
+  min-width: 0;
+}
+
+.cardTitle {
+  font-family: var(--jp-font-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--jp-text);
+  line-height: 1.25;
+}
+
+.kind {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--jp-surface-2);
+  color: var(--jp-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kindProposal {
+  background: var(--jp-brand-soft);
+  color: var(--jp-brand);
+}
+
+.cardDesc {
+  flex: 1;
+  color: var(--jp-muted);
+  line-height: 1.5;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 3px 8px;
+  border: 1px solid var(--jp-border);
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--jp-text-2);
+  background: var(--jp-surface-2);
+}
+
+.cardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jp-space-2);
+  padding-top: var(--jp-space-3);
+  border-top: 1px solid var(--jp-border);
+}
+
+.lastRun {
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  color: var(--jp-faint);
+}
+
+/* ---- skill picker -------------------------------------------------------- */
+.skillList {
+  display: grid;
+  gap: 10px;
+}
+
+.skillRow {
+  padding: 10px 12px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-surface);
+  transition: border-color var(--jp-dur-fast) var(--jp-ease-standard),
+    background-color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.skillRowOn {
+  border-color: var(--jp-brand);
+  background: var(--jp-brand-soft);
+}
+
+.skillLabel {
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.skillDesc {
+  margin: 4px 0 0 26px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--jp-muted);
+}
+
+.skillTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0 26px;
+}
+
+.skillTags span {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--jp-warning-soft);
+  color: var(--jp-warning, #8a5a0a);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.configGrid {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0 26px;
+}
+
+@media (min-width: 640px) {
+  .configGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- run ---------------------------------------------------------------- */
+.runSelectors {
+  display: grid;
+  gap: var(--jp-space-3);
+}
+
+@media (min-width: 640px) {
+  .runSelectors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.result {
+  display: grid;
+  gap: var(--jp-space-4);
+}
+
+.steps {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-surface-2);
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.stepDot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+
+.stepDone {
+  background: var(--jp-success);
+}
+
+.stepSkip {
+  background: var(--jp-warning, #8a5a0a);
+}
+
+.stepLabel {
+  color: var(--jp-text);
+  font-weight: 500;
+}
+
+.stepMeta {
+  margin-left: auto;
+  color: var(--jp-muted);
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  text-align: right;
+}
+
+/* ---- findings ------------------------------------------------------------ */
+.findings {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finding {
+  padding: 9px 11px;
+  border-left: 3px solid var(--jp-border-strong);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-surface);
+}
+
+.sev_blocker {
+  border-left-color: var(--jp-danger);
+}
+
+.sev_warning {
+  border-left-color: var(--jp-warning, #8a5a0a);
+}
+
+.sev_note {
+  border-left-color: var(--jp-muted);
+}
+
+.findingHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--jp-text);
+}
+
+.sevBadge {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sevBadge_blocker {
+  background: var(--jp-danger-soft);
+  color: var(--jp-danger);
+}
+
+.sevBadge_warning {
+  background: var(--jp-warning-soft);
+  color: var(--jp-warning, #8a5a0a);
+}
+
+.sevBadge_note {
+  background: var(--jp-surface-2);
+  color: var(--jp-muted);
+}
+
+.finding p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--jp-muted);
+}
+
+.findingAction {
+  color: var(--jp-text-2);
+  font-weight: 500;
+}
+
+/* ---- proposals ----------------------------------------------------------- */
+.proposals {
+  display: grid;
+  gap: 10px;
+}
+
+.proposalsHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--jp-space-3);
+}
+
+.proposalList {
+  display: grid;
+  gap: 10px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.proposal {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-surface);
+}
+
+.proposalOff {
+  opacity: 0.58;
+  background: var(--jp-surface-2);
+}
+
+.proposalHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.proposalName {
+  font-family: var(--jp-font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.proposalMeta {
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  color: var(--jp-muted);
+}
+
+.existing {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--jp-warning-soft);
+  color: var(--jp-warning, #8a5a0a);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.basis {
+  margin: 0;
+  font-size: 11px;
+  color: var(--jp-muted);
+}
+
+.basis b {
+  color: var(--jp-text-2);
+}
+
+/* ---- fee reminders ------------------------------------------------------- */
+.feePrompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jp-space-3);
+  padding: var(--jp-space-3) var(--jp-space-4);
+  border: 1px dashed var(--jp-border-strong);
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-brand-soft);
+}
+
+.feeContact {
+  margin: 0;
+  font-family: var(--jp-font-mono);
+  font-size: 11px;
+  color: var(--jp-muted);
+}
+
+.feeField {
+  position: relative;
+}
+
+.feeCount {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  font-family: var(--jp-font-mono);
+  font-size: 10px;
+  color: var(--jp-faint);
+  pointer-events: none;
+}

@@ -1,0 +1,774 @@
+/* Report Cards — the publishing desk. The results sheet is an official
+   document and reuses the shared `.doc-sheet` / `.ledger` primitives; this
+   module only styles page-specific furniture: selectors, the signature
+   panel, position/verdict chips and the row actions. */
+
+/* ---- selectors ----------------------------------------------------------- */
+.selectors {
+  display: grid;
+  gap: var(--jp-space-3);
+  margin-bottom: var(--jp-space-5);
+  max-width: 620px;
+}
+
+@media (min-width: 640px) {
+  .selectors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- signature panel ----------------------------------------------------- */
+.sigHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--jp-space-3);
+}
+
+.sigTitle {
+  margin: 0;
+  font-family: var(--jp-font-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.sigHint {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--jp-muted);
+  max-width: 62ch;
+}
+
+.sigActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sigGrid {
+  display: grid;
+  gap: var(--jp-space-4);
+  margin-top: var(--jp-space-4);
+}
+
+@media (min-width: 640px) {
+  .sigGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.sigCard {
+  display: flex;
+  align-items: center;
+  gap: var(--jp-space-4);
+  padding: var(--jp-space-4);
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface-2);
+}
+
+.sigPreview {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 112px;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-surface);
+}
+
+.sigImg {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.sigEmpty {
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jp-muted);
+}
+
+.sigBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.sigLabel {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--jp-text);
+}
+
+.sigRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--jp-space-2);
+  margin-top: 6px;
+}
+
+.upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--jp-secondary);
+  cursor: pointer;
+}
+
+.upload:hover {
+  color: var(--jp-secondary);
+  opacity: 0.82;
+}
+
+.uploadBusy {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.removeLink {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-size: 11.5px;
+  color: var(--jp-muted);
+  cursor: pointer;
+}
+
+.removeLink:hover {
+  color: var(--jp-danger);
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- banner -------------------------------------------------------------- */
+.dismiss {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  text-decoration: underline;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.dismiss:hover {
+  opacity: 1;
+}
+
+/* ---- published sheet ----------------------------------------------------- */
+.sheetHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jp-space-3);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--jp-border);
+  background: var(--jp-surface-2);
+  font-size: 12.5px;
+}
+
+.checkIcon {
+  flex: 0 0 auto;
+  color: var(--jp-success);
+}
+
+.publishedLabel {
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.meta {
+  color: var(--jp-muted);
+}
+
+.printAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--jp-radius-sm);
+  background: none;
+  color: var(--jp-secondary);
+  font-family: var(--jp-font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.printAll:hover:not(:disabled) {
+  background: var(--jp-secondary-soft);
+}
+
+.printAll:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 560px) {
+  .printAll {
+    margin-left: 0;
+  }
+}
+
+/* ---- results table ------------------------------------------------------- */
+.scroll {
+  overflow-x: auto;
+}
+
+.grid {
+  min-width: 900px;
+}
+
+.grid thead tr th {
+  padding: 10px 12px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.grid thead tr th.num {
+  text-align: right;
+}
+
+.grid tbody tr td {
+  padding: 9px 12px;
+}
+
+.grid tbody tr td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.center {
+  text-align: center;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.position {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-surface-3);
+  color: var(--jp-text-2);
+  font-family: var(--jp-font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.positionFirst {
+  background: var(--jp-brass-soft);
+  color: var(--jp-warning);
+}
+
+.student {
+  font-weight: 500;
+  color: var(--jp-text);
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: var(--jp-font-mono);
+  font-size: 12px;
+  color: var(--jp-text-2);
+  white-space: nowrap;
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.verdict {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: var(--jp-radius-pill);
+  background: var(--jp-success-soft);
+  color: var(--jp-success);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.rowAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: var(--jp-radius-xs);
+  background: none;
+  font-family: var(--jp-font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--jp-muted);
+  cursor: pointer;
+}
+
+.rowAction:hover {
+  color: var(--jp-text);
+}
+
+.rowActionAccent {
+  color: var(--jp-secondary);
+}
+
+.rowActionAccent:hover {
+  color: var(--jp-secondary);
+  opacity: 0.82;
+}
+
+.sheetFoot {
+  padding: 10px 16px;
+  border-top: 1px solid var(--jp-border);
+  background: var(--jp-surface-2);
+  font-size: 11.5px;
+  color: var(--jp-muted);
+}
+
+/* ---- modal copy ---------------------------------------------------------- */
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--jp-muted);
+}
+
+.hintStrong {
+  color: var(--jp-text);
+  font-weight: 600;
+}
+
+.hintSmall {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--jp-muted);
+}
+
+/* ---- modal fields -------------------------------------------------------- */
+.fieldLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--jp-muted);
+}
+
+.textarea {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  font-family: var(--jp-font-sans);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--jp-text);
+  background: var(--jp-surface);
+  border: 1px solid var(--jp-border-strong);
+  border-radius: var(--jp-radius-md);
+  resize: vertical;
+  transition:
+    border-color var(--jp-dur-fast) var(--jp-ease-standard),
+    box-shadow var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.input {
+  display: block;
+  width: 100%;
+  padding: 7px 12px;
+  font-family: var(--jp-font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--jp-text);
+  background: var(--jp-surface);
+  border: 1px solid var(--jp-border-strong);
+  border-radius: var(--jp-radius-md);
+  transition:
+    border-color var(--jp-dur-fast) var(--jp-ease-standard),
+    box-shadow var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.textarea:focus,
+.input:focus {
+  outline: none;
+  border-color: var(--jp-brand);
+  box-shadow: var(--jp-shadow-focus);
+}
+
+.textarea::placeholder,
+.input::placeholder {
+  color: var(--jp-faint);
+}
+
+.fieldRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--jp-space-3);
+}
+
+/* ---- publish / republish checklist -------------------------------------- */
+.publishBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-3);
+}
+
+.checkList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--jp-space-3);
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-surface);
+}
+
+.checkRow {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--jp-text-2);
+}
+
+.checkRow b {
+  font-family: var(--jp-font-mono);
+  color: var(--jp-text);
+}
+
+.checkOk {
+  color: var(--jp-success);
+}
+
+.checkWarn {
+  color: var(--jp-warning);
+}
+
+.batchList {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+}
+
+.batchRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--jp-space-3);
+  padding: 7px 12px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--jp-border);
+}
+
+.batchRow:last-child {
+  border-bottom: 0;
+}
+
+.batchName {
+  color: var(--jp-text);
+  font-weight: 500;
+}
+
+.batchStatus {
+  color: var(--jp-muted);
+  white-space: nowrap;
+}
+
+.publishActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--jp-space-3);
+}
+
+/* ---- AI remark drafts ---------------------------------------------------- */
+.aiButton {
+  color: var(--jp-brand);
+}
+
+.aiButton:hover:not(:disabled) {
+  background: var(--jp-brand-soft);
+}
+
+.aiOff {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--jp-faint);
+}
+
+.aiList {
+  display: grid;
+  gap: var(--jp-space-3);
+  max-height: 56vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.aiRow {
+  padding: var(--jp-space-3) var(--jp-space-4);
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface);
+}
+
+.aiRowMuted {
+  opacity: 0.58;
+  background: var(--jp-surface-2);
+}
+
+.aiRowHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.aiWho {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.aiName {
+  font-family: var(--jp-font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.aiMeta {
+  font-family: var(--jp-font-mono);
+  font-size: 11px;
+  color: var(--jp-muted);
+}
+
+.aiBadge {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--jp-warning-soft);
+  color: var(--jp-warning, #8a5a0a);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.aiField {
+  position: relative;
+  margin-top: 8px;
+}
+
+.aiCount {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  font-family: var(--jp-font-mono);
+  font-size: 10px;
+  color: var(--jp-faint);
+  pointer-events: none;
+}
+
+.textarea:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.aiBasis {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--jp-muted);
+}
+
+.aiBasis b {
+  color: var(--jp-text-2);
+}
+
+/* ---- AI pre-publish review ----------------------------------------------- */
+.reviewBlock {
+  display: grid;
+  gap: var(--jp-space-3);
+  padding: var(--jp-space-3) var(--jp-space-4);
+  border: 1px dashed var(--jp-border-strong);
+  border-radius: var(--jp-radius-lg);
+}
+
+.reviewBlockTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--jp-font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.reviewBlockHint {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--jp-muted);
+  max-width: 52ch;
+}
+
+.reviewPanel {
+  padding: var(--jp-space-3) var(--jp-space-4);
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-surface-2);
+}
+
+.review_ready {
+  border-color: var(--jp-success);
+  background: var(--jp-success-soft);
+}
+
+.review_review {
+  border-color: var(--jp-warning, #8a5a0a);
+  background: var(--jp-warning-soft);
+}
+
+.review_not_ready {
+  border-color: var(--jp-danger);
+  background: var(--jp-danger-soft);
+}
+
+.reviewHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--jp-space-3);
+}
+
+.reviewVerdict {
+  font-family: var(--jp-font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--jp-text);
+}
+
+.reviewModel {
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  color: var(--jp-muted);
+}
+
+.reviewSummary {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--jp-text-2);
+}
+
+.reviewFindings {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviewFinding {
+  padding: 8px 10px;
+  border-left: 3px solid var(--jp-border-strong);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-surface);
+}
+
+.sev_blocker {
+  border-left-color: var(--jp-danger);
+}
+
+.sev_warning {
+  border-left-color: var(--jp-warning, #8a5a0a);
+}
+
+.sev_note {
+  border-left-color: var(--jp-muted);
+}
+
+.reviewFindingHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--jp-text);
+}
+
+.sevBadge {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sevBadge_blocker {
+  background: var(--jp-danger-soft);
+  color: var(--jp-danger);
+}
+
+.sevBadge_warning {
+  background: var(--jp-warning-soft);
+  color: var(--jp-warning, #8a5a0a);
+}
+
+.sevBadge_note {
+  background: var(--jp-surface-2);
+  color: var(--jp-muted);
+}
+
+.reviewFinding p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--jp-muted);
+}
+
+.reviewAction {
+  color: var(--jp-text-2);
+  font-weight: 500;
+}

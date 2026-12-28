@@ -1,0 +1,103 @@
+.noteText {
+  font-size: 13.5px;
+}
+
+.loading {
+  padding: 32px 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-4);
+  max-width: 768px;
+}
+
+.card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jp-space-4);
+}
+
+.cardMain {
+  min-width: 0;
+}
+
+.cardName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--jp-font-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--jp-text);
+  flex-wrap: wrap;
+}
+
+.productBadge {
+  font-family: var(--jp-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--jp-muted);
+}
+
+.metaMono {
+  font-family: var(--jp-font-mono);
+}
+
+.adminUser {
+  font-family: var(--jp-font-mono);
+  color: var(--jp-text);
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+}
+
+.pulse {
+  animation: jp-pulse 1.4s ease-in-out infinite;
+}
+
+.pulse :global(svg) {
+  animation: jp-spin 0.9s linear infinite;
+}
+
+@keyframes jp-pulse {
+  50% { opacity: 0.72; }
+}
+
+@keyframes jp-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .pulse :global(svg) {
+    animation: none;
+  }
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--jp-space-7);
+  font-size: 11.5px;
+  color: var(--jp-muted);
+}
+
+.footerIcon {
+  color: var(--jp-brass);
+}

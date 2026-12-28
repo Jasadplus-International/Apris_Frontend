@@ -1,0 +1,470 @@
+.alertText {
+  font-size: 13.5px;
+}
+
+.stamp {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--jp-danger);
+  border-radius: var(--jp-radius-xs);
+  font-family: var(--jp-font-mono);
+  font-size: 11px;
+  color: var(--jp-danger);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--jp-space-6);
+}
+
+@media (min-width: 992px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+}
+
+.mainCol {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-6);
+}
+
+.sideCol {
+  align-self: start;
+}
+
+.cardTitle {
+  margin: 0 0 4px;
+  font-family: var(--jp-font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.cardIntro {
+  margin: 0 0 var(--jp-space-5);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--jp-muted);
+}
+
+.strong {
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.monoInline {
+  font-family: var(--jp-font-mono);
+  font-size: 11.5px;
+}
+
+.appliedPanel {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: var(--jp-space-5);
+  padding: 16px 20px;
+  border: 1px solid var(--jp-success-soft);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-success-soft);
+}
+
+.appliedIcon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--jp-success);
+}
+
+.appliedTitle {
+  font-weight: 600;
+  color: var(--jp-success);
+}
+
+.appliedMeta {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--jp-muted);
+}
+
+.monoSmall {
+  font-family: var(--jp-font-mono);
+  font-size: 11px;
+}
+
+.importFields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-4);
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--jp-muted);
+}
+
+.labelHint {
+  font-weight: 400;
+  color: var(--jp-faint);
+}
+
+.fileField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-surface);
+  font-size: 13px;
+  color: var(--jp-muted);
+  cursor: pointer;
+  transition: border-color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.fileField:hover {
+  border-color: var(--jp-border-strong);
+}
+
+.fileField:focus-within {
+  outline: 2px solid var(--jp-brand);
+  outline-offset: 1px;
+}
+
+.fileName {
+  color: var(--jp-text);
+}
+
+.filePlaceholder {
+  color: var(--jp-muted);
+}
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.passwordWrap {
+  max-width: 260px;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.jobBlock {
+  margin-top: var(--jp-space-6);
+  padding-top: var(--jp-space-5);
+  border-top: 1px solid var(--jp-border);
+}
+
+.jobHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--jp-space-4);
+}
+
+.jobState {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.spin {
+  animation: jp-spin 0.9s linear infinite;
+}
+
+@keyframes jp-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+.sealIcon {
+  color: var(--jp-brand);
+}
+
+.passIcon {
+  color: var(--jp-success);
+}
+
+.failIcon {
+  color: var(--jp-danger);
+}
+
+.brassIcon {
+  color: var(--jp-brass);
+}
+
+.stepGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: var(--jp-space-4);
+}
+
+@media (min-width: 576px) {
+  .stepGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-sm);
+  font-size: 12.5px;
+  color: var(--jp-muted);
+}
+
+.stepPending {
+  border-color: var(--jp-border);
+  color: var(--jp-muted);
+}
+
+.stepDone {
+  border-color: var(--jp-success-soft);
+  color: var(--jp-success);
+  background: var(--jp-success-soft);
+}
+
+.stepCurrent {
+  border-color: var(--jp-brand-soft);
+  color: var(--jp-brand);
+  background: var(--jp-brand-soft);
+}
+
+.stepFailed {
+  border-color: var(--jp-danger-soft);
+  color: var(--jp-danger);
+  background: var(--jp-danger-soft);
+}
+
+.stepDash {
+  width: 13px;
+  height: 1px;
+  background: var(--jp-border);
+}
+
+.jobLog {
+  margin: 0;
+  max-height: 160px;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-surface-2);
+  font-family: var(--jp-font-mono);
+  font-size: 11px;
+  color: var(--jp-muted);
+  white-space: pre-wrap;
+}
+
+.countsBlock {
+  margin-top: var(--jp-space-4);
+}
+
+.countTile {
+  padding: 10px 12px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-surface);
+}
+
+.countValue {
+  font-family: var(--jp-font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--jp-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.countLabel {
+  font-size: 10.5px;
+  color: var(--jp-muted);
+}
+
+.warningLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 var(--jp-space-4);
+  font-size: 12px;
+  color: var(--jp-muted);
+}
+
+/* ---- current database card ---------------------------------------------- */
+.dbCard {
+  position: sticky;
+  top: 0;
+  padding: 28px;
+  border-radius: var(--jp-radius-xl);
+  background: var(--jp-surface-inverse);
+  color: var(--jp-brand-contrast);
+  box-shadow: var(--jp-shadow-md);
+}
+
+.dbHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.dbTitle {
+  font-family: var(--jp-font-display);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.dbSub {
+  margin: 0 0 var(--jp-space-5);
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.dbSubStrong {
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.dbTile {
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--jp-radius-sm);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.dbValue {
+  font-family: var(--jp-font-display);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dbLabel {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.dbName {
+  margin: 12px 0 var(--jp-space-5);
+  font-family: var(--jp-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.backupBlock {
+  padding-top: var(--jp-space-4);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.backupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.backupHeading {
+  font-family: var(--jp-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.backupBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  transition: color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.backupBtn:hover {
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.backupBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.backupEmpty {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.backupList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.backupRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11.5px;
+}
+
+.backupName {
+  font-family: var(--jp-font-mono);
+  color: rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backupDump {
+  font-family: var(--jp-font-mono);
+  color: var(--jp-brass);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backupSize {
+  flex: 0 0 auto;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.backupNote {
+  margin-top: 8px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.25);
+}

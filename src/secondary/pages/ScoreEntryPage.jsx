@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { Alert, Group, Select, Text } from '@mantine/core';
 import {
-  ClipboardEdit, Loader2, Save, Send, Lock, AlertTriangle, CircleCheck,
-} from 'lucide-react';
-import { PageHeader, Button, EmptyState, Spinner } from '../../components/ui';
+  IconClipboardText as ClipboardEdit,
+  IconDeviceFloppy as Save,
+  IconSend as Send,
+  IconLock as Lock,
+  IconAlertTriangle as AlertTriangle,
+  IconCircleCheck as CircleCheck,
+} from '@tabler/icons-react';
+import { PageHeader, Button, EmptyState, Spinner, Modal } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
+import styles from './ScoreEntryPage.module.css';
 
 const STATUS_LABELS = {
   draft: 'Draft — saved, not handed in',
@@ -33,6 +39,8 @@ export default function ScoreEntryPage({ myRole }) {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState(null);
+  const [errors, setErrors] = useState({}); // "student:component" -> message
+  const [submitOpen, setSubmitOpen] = useState(false);
 
   // role-filtered class arms: teachers only see their own assignments
   useEffect(() => {
@@ -46,21 +54,25 @@ export default function ScoreEntryPage({ myRole }) {
     })();
   }, []);
 
-  const activeSession = useMemo(() => sessions.find((s) => s.is_active), [sessions]);
-  const terms = activeSession?.terms || [];
-  const termOptions = useMemo(() => {
-    const sorted = [...terms].sort((a, b) => a.term_number - b.term_number);
-    return sorted.map((t) => ({
-      ...t,
-      label: `Term ${t.term_number}${t.is_current ? ' · current' : ''}`,
-    }));
-  }, [terms]);
+  // every session's terms, newest session first — corrections of a past term
+  // must be possible without changing the school's active session
+  const termOptions = useMemo(() => sessions.flatMap((s) => (s.terms || []).map((t) => ({
+    ...t,
+    session_name: s.session_name,
+    label: `${s.session_name} · Term ${t.term_number}`
+      + (t.is_current ? ' · current' : '')
+      + (t.result_published ? ' · published' : ''),
+  }))).sort((a, b) => b.session_name.localeCompare(a.session_name)
+    || a.term_number - b.term_number), [sessions]);
 
   useEffect(() => {
-    if (!termId && termOptions.some((t) => t.is_current)) {
-      setTermId(termOptions.find((t) => t.is_current).id);
+    if (!termId) {
+      const current = termOptions.find((t) => t.is_current)
+        || termOptions.find((t) => t.session_name === sessions.find((s) => s.is_active)?.session_name)
+        || termOptions[0];
+      if (current) setTermId(current.id);
     }
-  }, [termOptions, termId]);
+  }, [termOptions, termId, sessions]);
 
   // load class-arm subjects when a class arm is chosen
   useEffect(() => {
@@ -90,6 +102,7 @@ export default function ScoreEntryPage({ myRole }) {
           }
         }
         setValues(v);
+        setErrors({});
       } else {
         const d = await r.json().catch(() => null);
         setBanner({ kind: 'err', text: d?.detail || 'The grid could not be loaded.' });
@@ -100,11 +113,54 @@ export default function ScoreEntryPage({ myRole }) {
 
   useEffect(() => { loadGrid(); }, [loadGrid]);
 
+  // Marks are validated, never silently clamped: a teacher typing 80 into a
+  // 60-mark exam sees the error and has to correct it.
+  const validateMark = (raw, max) => {
+    const cleaned = String(raw ?? '').replace(/[^\d.]/g, '');
+    if (cleaned === '') return { value: '', error: '' };
+    if (!/^\d*(\.\d?)?$/.test(cleaned)) {
+      return { value: cleaned, error: 'One decimal place only' };
+    }
+    const num = parseFloat(cleaned);
+    if (Number.isNaN(num)) return { value: cleaned, error: 'Enter a number' };
+    if (num < 0 || num > max) return { value: cleaned, error: `Maximum is ${max}` };
+    return { value: cleaned, error: '' };
+  };
+
   const setVal = (sid, cid, max, raw) => {
-    let v = raw.replace(/[^\d.]/g, '');
-    const num = parseFloat(v);
-    if (v !== '' && (!Number.isNaN(num)) && num > max) v = String(max);
-    setValues((p) => ({ ...p, [`${sid}:${cid}`]: v }));
+    const key = `${sid}:${cid}`;
+    const checked = validateMark(raw, max);
+    setValues((p) => ({ ...p, [key]: checked.value }));
+    setErrors((p) => ({ ...p, [key]: checked.error }));
+  };
+
+  const handlePaste = (e, rowIdx, colIdx) => {
+    const text = e.clipboardData?.getData('text');
+    if (!text || (!text.includes('\t') && !text.includes('\n'))) return; // single value: normal input
+    if (!grid) return;
+    e.preventDefault();
+    const lines = text.replace(/\r/g, '').split('\n').filter((line) => line.trim() !== '');
+    const nextValues = { ...values };
+    const nextErrors = { ...errors };
+    let filled = 0;
+    lines.forEach((line, r) => {
+      line.split('\t').forEach((raw, c) => {
+        const st = grid.students[rowIdx + r];
+        const comp = grid.components[colIdx + c];
+        if (!st || !comp) return;
+        const key = `${st.student_id}:${comp.id}`;
+        const checked = validateMark(raw.trim(), comp.max_score);
+        nextValues[key] = checked.value;
+        nextErrors[key] = checked.error;
+        if (checked.value !== '') filled += 1;
+      });
+    });
+    setValues(nextValues);
+    setErrors(nextErrors);
+    const bad = Object.values(nextErrors).filter(Boolean).length;
+    setBanner(bad
+      ? { kind: 'err', text: `Pasted ${filled} marks — ${bad} need attention before saving.` }
+      : { kind: 'ok', text: `Pasted ${filled} marks from the clipboard.` });
   };
 
   const dirty = useMemo(() => {
@@ -124,6 +180,11 @@ export default function ScoreEntryPage({ myRole }) {
 
   const save = async (submitAfter = false) => {
     if (!grid || busy) return;
+    const bad = Object.values(errors).filter(Boolean).length;
+    if (bad) {
+      setBanner({ kind: 'err', text: `${bad} mark${bad === 1 ? '' : 's'} need attention before saving.` });
+      return;
+    }
     setBusy(true); setBanner(null);
     try {
       const rows = grid.students.map((st) => ({
@@ -156,9 +217,29 @@ export default function ScoreEntryPage({ myRole }) {
     } finally { setBusy(false); }
   };
 
-  const editable = !grid?.submission || ['draft', 'returned'].includes(grid.submission.status);
+  const editable = (!grid?.submission || ['draft', 'returned'].includes(grid.submission.status))
+    && !grid?.term_published;
+  const errorCount = Object.values(errors).filter(Boolean).length;
+  const missingStudents = useMemo(() => {
+    if (!grid) return [];
+    return grid.students.filter((st) => grid.components.some((c) => {
+      const v = values[`${st.student_id}:${c.id}`];
+      return v === undefined || v === null || String(v).trim() === '';
+    }));
+  }, [grid, values]);
+  const completeCount = grid ? grid.students.length - missingStudents.length : 0;
   const chosenCs = classSubjects.find((cs) => cs.class_subject_id === csId);
   const canAct = isAdmin || myRole === 'ExamOfficer' || !!chosenCs?.teacher_id;
+
+  const classData = classes.map((c) => ({ value: String(c.id), label: c.display_name }));
+  const subjectData = classSubjects.map((cs) => ({
+    value: String(cs.class_subject_id),
+    label: `${cs.subject_name}${cs.teacher_name ? ` — ${cs.teacher_name}` : ''}`,
+  }));
+  const termData = termOptions.map((t) => ({
+    value: String(t.id),
+    label: t.label,
+  }));
 
   return (
     <div>
@@ -169,34 +250,46 @@ export default function ScoreEntryPage({ myRole }) {
       />
 
       {/* selectors */}
-      <div className="grid sm:grid-cols-3 gap-2.5 mb-5 max-w-3xl">
-        <select className="field" value={classId} onChange={(e) => { setClassId(e.target.value); setCsId(''); }}>
-          <option value="">Class arm…</option>
-          {classes.map((c) => <option key={c.id} value={c.id}>{c.display_name}</option>)}
-        </select>
-        <select className="field" value={csId} disabled={!classId}
-          onChange={(e) => setCsId(e.target.value)}>
-          <option value="">Subject…</option>
-          {classSubjects.map((cs) => (
-            <option key={cs.class_subject_id} value={cs.class_subject_id}>
-              {cs.subject_name}{!isAdmin && !cs.teacher_name ? '' : ''}
-            </option>
-          ))}
-        </select>
-        <select className="field" value={termId} onChange={(e) => setTermId(e.target.value)}>
-          {termOptions.map((t) => <option key={t.id} value={t.id}>{`Term ${t.term_number}${t.is_current ? ' · current' : ''}${t.result_published ? ' · published' : ''}`}</option>)}
-        </select>
+      <div className={styles.selectors}>
+        <Select
+          aria-label="Class arm"
+          placeholder="Class arm…"
+          data={classData}
+          value={classId ? String(classId) : null}
+          onChange={(value) => { setClassId(value ?? ''); setCsId(''); }}
+        />
+        <Select
+          aria-label="Subject"
+          placeholder="Subject…"
+          data={subjectData}
+          value={csId ? String(csId) : null}
+          disabled={!classId}
+          onChange={(value) => setCsId(value ?? '')}
+        />
+        <Select
+          aria-label="Term"
+          placeholder="Term…"
+          data={termData}
+          value={termId ? String(termId) : null}
+          onChange={(value) => setTermId(value ?? '')}
+        />
       </div>
 
       {banner && (
-        <div className="mb-5 rounded-xl border px-4 py-3 text-[13px] flex items-start gap-2"
-          style={banner.kind === 'ok'
-            ? { borderColor: '#bfe3cd', background: '#edf9f1', color: '#17603c' }
-            : { borderColor: '#f5c6c4', background: '#fdecec', color: '#a4241e' }}>
-          {banner.kind === 'ok' ? <CircleCheck size={14} className="mt-0.5 shrink-0" /> : <AlertTriangle size={14} className="mt-0.5 shrink-0" />}
-          <span className="flex-1">{banner.text}</span>
-          <button onClick={() => setBanner(null)} className="text-[12px] underline shrink-0 opacity-70 hover:opacity-100">dismiss</button>
-        </div>
+        <Alert
+          color={banner.kind === 'ok' ? 'green' : 'red'}
+          variant="light"
+          radius="md"
+          mb="md"
+          icon={banner.kind === 'ok'
+            ? <CircleCheck size={14} />
+            : <AlertTriangle size={14} />}
+        >
+          <Group gap="sm" wrap="nowrap" align="flex-start">
+            <Text component="span" size="sm" style={{ flex: 1 }}>{banner.text}</Text>
+            <button type="button" onClick={() => setBanner(null)} className={styles.dismiss}>dismiss</button>
+          </Group>
+        </Alert>
       )}
 
       {!classId || !csId || !termId ? (
@@ -207,78 +300,128 @@ export default function ScoreEntryPage({ myRole }) {
         <EmptyState icon={ClipboardEdit} title="No students to mark"
           hint="Enrol students in this class arm first — the grid follows the registry." />
       ) : (
-        <div className="doc-sheet rounded-xl border border-line overflow-hidden">
+        <div className="doc-sheet">
           {/* status strip */}
-          <div className="px-4 py-3 border-b border-line bg-[#fafbfd] flex flex-wrap items-center gap-3 text-[12.5px]">
-            <span className="font-medium text-ink">{grid.subject}</span>
-            <span className="text-mute">· {grid.class} · Term {grid.term_number}</span>
-            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10.5px] uppercase tracking-wide"
-              style={grid.submission?.status === 'returned'
-                ? { borderColor: '#f0d9a8', background: '#fdf6e7', color: '#6b5518' }
-                : { borderColor: '#dfe4ee', background: '#fff', color: '#5b6a86' }}>
+          <div className={styles.statusStrip}>
+            <span className={styles.subjectName}>{grid.subject}</span>
+            <span className={styles.meta}>
+              · {grid.class} · {grid.session_name || ''} Term {grid.term_number}
+            </span>
+            <span className={`${styles.statusPill} ${grid.submission?.status === 'returned' ? styles.statusPillWarn : ''}`}>
               <Lock size={11} /> {STATUS_LABELS[grid.submission?.status || 'draft']}
             </span>
           </div>
           {grid.submission?.status === 'returned' && grid.submission.comment && (
-            <div className="px-4 py-3 text-[13px]" style={{ background: '#fdf6e7', color: '#6b5518', borderBottom: '1px solid #f0d9a8' }}>
+            <div className={styles.returnNote}>
               <b>Exam officer's note:</b> {grid.submission.comment}
             </div>
           )}
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-[13px]">
+          <div className={styles.scroll}>
+            <table className={`ledger ${styles.grid}`}>
               <thead>
-                <tr className="text-left text-[11px] font-mono uppercase tracking-[0.08em] text-mute border-b border-line bg-[#fafbfd]">
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Admission №</th>
+                <tr>
+                  <th>Student</th>
+                  <th>Admission №</th>
                   {grid.components.map((c) => (
-                    <th key={c.id} className="px-2.5 py-3 text-center whitespace-nowrap" title={`Maximum ${c.max_score}`}>
-                      {c.component_name}<span className="block text-[9.5px] normal-case text-mute">max {c.max_score}</span>
+                    <th key={c.id} className={styles.center} title={`Maximum ${c.max_score}`}>
+                      {c.component_name}
+                      <span className={styles.maxLabel}>max {c.max_score}</span>
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {grid.students.map((st, i) => (
-                  <motion.tr key={st.student_id}
-                    initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.22, delay: Math.min(i * 0.03, 0.4) }}
-                    className="border-b border-line/70 last:border-0">
-                    <td className="px-4 py-2.5 font-medium text-ink whitespace-nowrap">{st.name}</td>
-                    <td className="px-4 py-2.5 font-mono text-[12px] text-mute whitespace-nowrap">{st.admission_number}</td>
-                    {grid.components.map((c) => {
+                {grid.students.map((st, rowIdx) => (
+                  <tr key={st.student_id}>
+                    <td className={styles.studentName}>{st.name}</td>
+                    <td className={styles.admission}>{st.admission_number}</td>
+                    {grid.components.map((c, colIdx) => {
                       const key = `${st.student_id}:${c.id}`;
+                      const err = errors[key];
                       return (
-                        <td key={c.id} className="px-2.5 py-2">
+                        <td key={c.id} className={styles.center}>
                           <input
                             inputMode="decimal"
                             disabled={!editable}
-                            className="field text-center font-mono text-[13px] px-2 w-[72px] disabled:bg-[#f3f5f9] disabled:text-mute"
+                            className={`${styles.scoreInput} ${err ? styles.scoreInputError : ''}`}
                             value={values[key] ?? ''}
                             placeholder="—"
+                            aria-label={`${st.name} — ${c.component_name}`}
+                            aria-invalid={!!err}
+                            title={err || `Maximum ${c.max_score}`}
                             onChange={(e) => setVal(st.student_id, c.id, c.max_score, e.target.value)}
+                            onPaste={(e) => handlePaste(e, rowIdx, colIdx)}
                           />
+                          {err && <span className={styles.inputError}>{err}</span>}
                         </td>
                       );
                     })}
-                  </motion.tr>
+                  </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="px-4 py-3 border-t border-line bg-[#fafbfd] flex flex-wrap items-center gap-3">
-            <span className="text-[11.5px] text-mute flex-1 min-w-[200px]">
-              {editable ? 'Marks save as a draft and are audited on every change.' : 'This batch is locked — it must be returned by the exam officer to change.'}
+          <div className={styles.sheetFooter}>
+            <span className={styles.footerNote}>
+              {grid.term_published
+                ? 'This term is published — marks are read-only. Reopen the term from Sessions & Terms before changing them.'
+                : editable
+                  ? 'Marks save as a draft and are audited on every change. Paste a block from Excel straight into the grid.'
+                  : 'This batch is locked — it must be returned by the exam officer to change.'}
+              {' · '}{completeCount} of {grid.students.length} students complete
+              {errorCount > 0 ? ` · ${errorCount} mark${errorCount === 1 ? '' : 's'} need attention` : ''}
             </span>
             {editable && (isAdmin || canAct) && (
-              <span className="flex items-center gap-2.5">
-                <Button variant="ghost" icon={Save} onClick={() => save(false)} disabled={busy || !dirty}>Save draft</Button>
-                <Button icon={Send} onClick={() => save(true)} disabled={busy}>{busy ? <Loader2 size={16} className="animate-spin" /> : null} Submit for review</Button>
-              </span>
+              <Group gap="sm">
+                <Button variant="ghost" icon={Save} onClick={() => save(false)} disabled={busy || !dirty || errorCount > 0}>
+                  Save draft
+                </Button>
+                <Button icon={Send} onClick={() => setSubmitOpen(true)} disabled={busy || errorCount > 0}>
+                  Submit for review
+                </Button>
+              </Group>
             )}
           </div>
         </div>
       )}
+
+      <Modal
+        open={submitOpen}
+        onClose={() => setSubmitOpen(false)}
+        title="Submit for review"
+      >
+        <div className={styles.submitBody}>
+          {missingStudents.length > 0 ? (
+            <Alert color="yellow" variant="light" radius="md" icon={<AlertTriangle size={15} />}>
+              <Text size="sm">
+                <b>{missingStudents.length} student{missingStudents.length === 1 ? '' : 's'}</b> still
+                have a blank component: {missingStudents.slice(0, 6).map((s) => s.name).join(', ')}
+                {missingStudents.length > 6 ? ` and ${missingStudents.length - 6} more` : ''}.
+                Blanks mean “not taken”; they are never scored as zero.
+              </Text>
+            </Alert>
+          ) : (
+            <Alert color="green" variant="light" radius="md" icon={<CircleCheck size={15} />}>
+              Every student has a mark in every component.
+            </Alert>
+          )}
+          <Text size="sm" c="dimmed">
+            Once submitted, the grid locks until the exam officer returns it. The officer can see
+            every mark in the batch before approving it.
+          </Text>
+          <Group justify="flex-end" gap="sm">
+            <Button variant="ghost" onClick={() => setSubmitOpen(false)}>Cancel</Button>
+            <Button
+              icon={Send}
+              loading={busy}
+              onClick={() => { setSubmitOpen(false); save(true); }}
+            >
+              Submit {missingStudents.length ? 'with blanks' : 'batch'}
+            </Button>
+          </Group>
+        </div>
+      </Modal>
     </div>
   );
 }

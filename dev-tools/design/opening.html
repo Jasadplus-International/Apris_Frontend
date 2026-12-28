@@ -1,0 +1,1244 @@
+<title>ARPIS landing opening</title>
+<meta name="claude:search" content="A redesign prototype of the ARPIS results platform landing page opening. It shows the site header and hero: a large headline mixing a grotesk and an italic serif, two actions, four key numbers, and a large browser-framed product screenshot of a departmental broadsheet. The look is white and neutral with a soft red glow, electric blue primary actions, square buttons and rounded raised surfaces.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&family=Instrument+Serif:ital@1&display=swap">
+<style>
+/* ============================================================================
+   ARPIS — opening prototype
+   Look: white paper, one soft red glow, electric-blue action, square controls,
+   rounded raised surfaces. Host Grotesk for everything; Instrument Serif italic
+   is reserved for the second half of the hero headline.
+   ========================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  color-scheme: light;
+
+  --paper: #ffffff;
+  --alt: #f7f6f6;
+  --ink: #201f20;
+  --ink-2: #494949;
+  --muted: #606060;
+  --line: #e0e0df;
+  --line-soft: #ecebeb;
+  --inverse: #141314;
+  --inverse-text: #fcfcfd;
+  --accent: #dd2733;
+  --action: #0000ff;
+  --action-hover: #0000d4;
+  --action-active: #0000b0;
+  --action-text: #fcfcfd;
+  --green: #176b47;
+  --green-soft: #e8f4ee;
+  --amber: #8a5a0a;
+  --amber-soft: #fbf1df;
+  --red-ink: #a52121;
+  --red-soft: #fbe9e9;
+  --blue-ink: #26508a;
+  --blue-soft: #eaf0fa;
+
+  --font: "Host Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+
+  --shadow-card: 0 1px 2px rgba(32, 31, 32, 0.04), 0 24px 48px -32px rgba(32, 31, 32, 0.26);
+  --shadow-frame: 0 2px 4px rgba(32, 31, 32, 0.05), 0 52px 96px -42px rgba(20, 19, 20, 0.48);
+  --shadow-header: 0 1px 0 rgba(32, 31, 32, 0.05), 0 18px 40px -34px rgba(32, 31, 32, 0.4);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.6;
+  font-feature-settings: "ss01" on;
+}
+
+a { color: inherit; }
+button, input { font: inherit; }
+svg { display: block; }
+
+::selection { background: rgba(221, 39, 51, 0.16); color: var(--ink); }
+
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: min(1376px, calc(100% - 48px));
+  margin-inline: auto;
+}
+
+/* ---- header -------------------------------------------------------------- */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: var(--shadow-header);
+}
+
+.header-inner {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  min-height: 76px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.hub-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 160ms var(--ease);
+}
+.hub-back:hover { color: var(--ink); }
+
+.header-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  flex: 0 0 auto;
+}
+
+.wordmark {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  text-decoration: none;
+}
+.wordmark-name {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.16em;
+  color: var(--ink);
+  text-indent: 0.16em;
+}
+.wordmark-sub {
+  font-size: 8px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-indent: 0.18em;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  white-space: nowrap;
+}
+.nav a {
+  position: relative;
+  padding: 6px 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color 160ms var(--ease);
+}
+.nav a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 1px;
+  height: 1px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms var(--ease);
+}
+.nav a:hover { color: var(--ink); }
+.nav a:hover::after { transform: scaleX(1); }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+  min-width: 0;
+}
+.signin {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color 160ms var(--ease);
+}
+.signin:hover { color: var(--ink); }
+
+.menu-btn {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.menu-btn:hover { background: var(--alt); }
+
+.mobile-nav {
+  border-top: 1px solid var(--line-soft);
+  background: var(--paper);
+  box-shadow: var(--shadow-header);
+  padding: 12px 0 20px;
+}
+.mobile-nav .wrap { display: grid; gap: 2px; }
+.mobile-nav a {
+  padding: 12px 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-soft);
+}
+.mobile-nav .mobile-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* ---- buttons ------------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 170ms var(--ease),
+    border-color 170ms var(--ease),
+    color 170ms var(--ease),
+    box-shadow 170ms var(--ease);
+}
+.btn svg { flex: 0 0 auto; }
+
+.btn-primary {
+  background: var(--action);
+  color: var(--action-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 32, 0.18);
+}
+.btn-primary:hover { background: var(--action-hover); }
+.btn-primary:active { background: var(--action-active); }
+
+.btn-secondary {
+  background: transparent;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.btn-secondary:hover { background: var(--alt); }
+
+.btn-sm {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 13px;
+  gap: 8px;
+}
+
+/* ---- hero ---------------------------------------------------------------- */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 64px 0 104px;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -180px -6% auto -12%;
+  height: 820px;
+  background:
+    radial-gradient(620px 480px at 76% 30%, rgba(221, 39, 51, 0.20), rgba(221, 39, 51, 0.06) 56%, transparent 74%),
+    radial-gradient(440px 320px at 40% 12%, rgba(221, 39, 51, 0.10), transparent 70%);
+  pointer-events: none;
+}
+
+.hero-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.455fr) minmax(0, 0.545fr);
+  gap: 64px;
+  align-items: center;
+}
+
+.hero-copy { min-width: 0; padding-block: 6px; }
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 24px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.eyebrow::before {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: var(--ink);
+  flex: 0 0 auto;
+}
+
+h1 {
+  margin: 0;
+  max-width: 620px;
+  font-size: clamp(56px, 5.15vw, 74px);
+  font-weight: 500;
+  line-height: 1.035;
+  letter-spacing: -0.036em;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.h1-line, .h1-serif { display: block; }
+.h1-serif {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.045em;
+  line-height: 1.02;
+  letter-spacing: -0.018em;
+  color: var(--muted);
+}
+
+.lede {
+  margin: 26px 0 0;
+  max-width: 53ch;
+  font-size: 16px;
+  line-height: 1.66;
+  color: var(--ink-2);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.trust {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 24px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.trust svg { flex: 0 0 auto; color: var(--ink-2); }
+.trust strong { font-weight: 500; color: var(--ink-2); }
+.trust .dot { color: var(--line); padding-inline: 2px; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin: 40px 0 0;
+  padding: 24px 0 0;
+  border-top: 1px solid var(--line);
+}
+.stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  min-width: 0;
+}
+.stats dt, .stats dd { margin: 0; }
+.stat-value {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  margin: 9px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* ---- product frame ------------------------------------------------------- */
+.hero-visual { position: relative; min-width: 0; }
+
+.product-frame {
+  position: relative;
+  border: 1px solid rgba(32, 31, 32, 0.09);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow-frame);
+  overflow: hidden;
+}
+
+.frame-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 37px;
+  padding: 0 14px;
+  background: #faf9f8;
+  border-bottom: 1px solid var(--line-soft);
+}
+.frame-dots { display: flex; gap: 6px; flex: 0 0 auto; }
+.frame-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #dcdbda;
+}
+.frame-address {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(330px, 62%);
+  height: 22px;
+  margin-inline: auto;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 9.5px;
+  line-height: 1;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.frame-address svg { flex: 0 0 auto; opacity: 0.65; }
+.frame-note {
+  flex: 0 0 auto;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  height: 560px;
+  background: var(--paper);
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 14px 10px 12px;
+  background: var(--inverse);
+  color: var(--inverse-text);
+}
+.rail-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 8px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1;
+}
+.rail-brand::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  flex: 0 0 auto;
+}
+.rail-label {
+  padding: 7px 8px 4px;
+  font-size: 7px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(252, 252, 253, 0.42);
+}
+.rail-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-left: 2px solid transparent;
+  border-radius: 2px;
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: rgba(252, 252, 253, 0.62);
+}
+.rail-link svg { opacity: 0.8; flex: 0 0 auto; }
+.rail-link.active {
+  background: rgba(252, 252, 253, 0.09);
+  border-left-color: var(--accent);
+  color: var(--inverse-text);
+}
+.rail-foot {
+  margin-top: auto;
+  padding: 10px 8px 0;
+  border-top: 1px solid rgba(252, 252, 253, 0.11);
+}
+.rail-foot small {
+  display: block;
+  font-size: 7px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(252, 252, 253, 0.4);
+}
+.rail-session {
+  display: block;
+  font-size: 9px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rail-user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: 8px;
+  color: rgba(252, 252, 253, 0.72);
+}
+.rail-avatar {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(252, 252, 253, 0.14);
+  font-size: 6.5px;
+  font-weight: 600;
+  color: var(--inverse-text);
+}
+
+.app-main {
+  min-width: 0;
+  padding: 14px 16px 12px;
+}
+
+.app-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.app-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.app-sub {
+  margin: 2px 0 0;
+  font-size: 8.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.app-tools { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.mini-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--paper);
+  font-size: 8px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--action);
+  color: var(--action-text);
+  font-size: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mini-btn.ghost {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.paper {
+  margin-top: 12px;
+  border: 1px solid #e7e6e5;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgba(32, 31, 32, 0.04);
+}
+.paper-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px 9px;
+  border-bottom: 1px solid #efeeed;
+}
+.paper-kicker {
+  font-size: 6.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.paper-title {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.paper-meta {
+  margin: 2px 0 0;
+  font-size: 7.5px;
+  color: var(--muted);
+}
+.paper-head-right { text-align: right; flex: 0 0 auto; }
+.verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border: 1px solid rgba(23, 107, 71, 0.28);
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 6.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.paper-date {
+  display: block;
+  margin-top: 4px;
+  font-size: 6.5px;
+  color: var(--muted);
+}
+
+.paper-scroll { width: 100%; overflow-x: auto; }
+table.sheet {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 8.5px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sheet th {
+  padding: 5px 7px;
+  border-bottom: 1px solid #e9e8e7;
+  background: #faf9f8;
+  font-size: 6.5px;
+  font-weight: 600;
+  letter-spacing: 0.055em;
+  text-align: left;
+  color: #7a7979;
+  text-transform: uppercase;
+}
+.sheet td {
+  padding: 6px 7px;
+  border-bottom: 1px solid #f1f0ef;
+  color: var(--ink);
+}
+.sheet th.num, .sheet td.num { text-align: center; }
+.sheet .name { font-weight: 500; }
+.sheet .matric { font-family: var(--font); color: var(--muted); font-size: 7.5px; }
+.sheet tbody tr:last-child td { border-bottom: 0; }
+.sheet .total { font-weight: 600; }
+.grade {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 7.5px;
+  font-weight: 600;
+}
+.grade.a { background: var(--green-soft); color: var(--green); }
+.grade.b { background: var(--blue-soft); color: var(--blue-ink); }
+.grade.c { background: var(--amber-soft); color: var(--amber); }
+.grade.f { background: var(--red-soft); color: var(--red-ink); }
+
+.paper-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  border-top: 1px solid #efeeed;
+  background: #faf9f8;
+  font-size: 6.5px;
+  color: var(--muted);
+}
+.paper-foot strong { font-weight: 600; color: var(--ink-2); }
+
+.app-summary {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: #fcfbfb;
+}
+.app-summary .sum {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+}
+.app-summary .sum span {
+  font-size: 6.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.app-summary .sum strong {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.app-summary .flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 6.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.recent {
+  margin-top: 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid #f1f0ef;
+  background: #fcfbfb;
+  font-size: 6.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.recent-head span:last-child { text-transform: none; letter-spacing: 0; color: var(--ink-2); }
+.recent-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid #f3f2f1;
+  font-size: 7.5px;
+  color: var(--ink-2);
+}
+.recent-row:last-child { border-bottom: 0; }
+.recent-row .file {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-row .file strong { font-weight: 500; color: var(--ink); }
+.recent-row .tag {
+  margin-left: auto;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  font-size: 6px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+
+/* ---- responsive ---------------------------------------------------------- */
+@media (max-width: 1180px) {
+  .hero-grid { gap: 44px; }
+  .nav { gap: 22px; }
+  .stats { gap: 16px; }
+  .stat-value { font-size: 28px; }
+}
+
+@media (max-width: 1060px) {
+  .header-inner { grid-template-columns: 1fr auto; }
+  .nav { display: none; }
+  .menu-btn { display: inline-flex; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+  .hero-copy { max-width: 720px; padding-block: 0; }
+  h1 { max-width: 700px; }
+  .hero-visual { max-width: 760px; }
+}
+
+@media (max-width: 720px) {
+  .site-header { position: sticky; }
+  .header-inner { min-height: 64px; gap: 14px; }
+  .hub-back span { display: none; }
+  .header-divider { display: none; }
+  .signin, .header-actions .btn { display: none; }
+  .app { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .rail { display: none; }
+  .app-main { padding: 12px 12px 14px; }
+  .hero { padding: 44px 0 72px; }
+  .hero::before { inset: -140px -20% auto -20%; height: 640px; }
+  h1 { font-size: clamp(48px, 11.6vw, 60px); }
+  .lede { margin-top: 22px; }
+  .hero-actions { margin-top: 26px; }
+  .stats { margin-top: 32px; padding-top: 20px; }
+  .stat-value { font-size: 26px; }
+  .frame-address { width: 58%; }
+}
+
+@media (max-width: 560px) {
+  .header-actions { gap: 0; }
+  .btn { min-height: 50px; }
+  .hero-actions { flex-direction: column; align-items: stretch; }
+  .hero-actions .btn { width: 100%; }
+  .trust {
+    display: grid;
+    grid-template-columns: 15px minmax(0, 1fr);
+    align-items: start;
+    gap: 3px 8px;
+    font-size: 12px;
+  }
+  .trust svg { grid-row: 1 / span 2; margin-top: 2px; }
+  .trust .dot { display: none; }
+  .trust span { grid-column: 2; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
+  .stat-value { font-size: 28px; }
+  .frame-address { display: none; }
+  .frame-note { display: none; }
+  .frame-bar { justify-content: space-between; }
+  .app-tools .mini-select { display: none; }
+  .app-summary { gap: 12px; flex-wrap: wrap; }
+  .app-summary .flag { margin-left: 0; }
+  .paper-head { padding: 9px 10px 8px; }
+  .app-main { padding: 10px 10px 12px; }
+  .app-title { font-size: 12.5px; }
+  .col-cw, .col-ex, .col-gp { display: none; }
+  .recent { display: none; }
+  table.sheet { min-width: 360px; }
+}
+
+@media (max-width: 390px) {
+  .wrap { width: calc(100% - 40px); }
+  h1 { font-size: 50px; }
+  .wordmark-sub { display: none; }
+  .stats { gap: 18px 14px; }
+  .stat-value { font-size: 26px; }
+  .stat-label { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="header-left">
+      <a class="hub-back" href="#hub" aria-label="Back to the JasadPlus hub">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <span>JasadPlus</span>
+      </a>
+      <span class="header-divider" aria-hidden="true"></span>
+      <a class="wordmark" href="#top" aria-label="ARPIS — results platform">
+        <span class="wordmark-name">ARPIS</span>
+        <span class="wordmark-sub">Results platform</span>
+      </a>
+    </div>
+
+    <nav class="nav" aria-label="Primary">
+      <a href="#platform">Platform</a>
+      <a href="#onboarding">Onboarding</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#company">Company</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="signin" href="#signin">Sign in</a>
+      <a class="btn btn-primary btn-sm" href="#start">
+        Get started
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav" id="menu-toggle">
+        Menu
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-nav" id="mobile-nav" hidden>
+    <div class="wrap">
+      <a href="#platform">Platform</a>
+      <a href="#onboarding">Onboarding</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#company">Company</a>
+      <div class="mobile-actions">
+        <a class="btn btn-secondary" href="#signin">Sign in</a>
+        <a class="btn btn-primary" href="#start">
+          Get started
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">ARPIS by JasadPlus · Results &amp; records</p>
+
+        <h1 id="hero-title">
+          <span class="h1-line">Your institution&rsquo;s</span>
+          <span class="h1-line">results,</span>
+          <span class="h1-serif">from registry desk</span>
+          <span class="h1-serif">to official sheet.</span>
+        </h1>
+
+        <p class="lede">
+          ARPIS is JasadPlus&rsquo;s results platform for universities, colleges of education and
+          polytechnics. Enrol students, register courses and enter scores once &mdash; then generate
+          broadsheets, departmental results sheets, transcripts and session slips, computed and
+          formatted for the registry.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#signin">
+            Sign in to your institution
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-secondary" href="#platform">
+            Explore the platform
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </a>
+        </div>
+
+        <p class="trust">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-2.9 8.3-7 9.5C7.9 19.3 5 15.4 5 11V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span><strong>ValuePlus services guaranteed</strong></span>
+          <span class="dot" aria-hidden="true">·</span>
+          <span>One private database per institution</span>
+        </p>
+
+        <dl class="stats">
+          <div>
+            <dt class="stat-label">students migrated in a single import</dt>
+            <dd class="stat-value">2,547</dd>
+          </div>
+          <div>
+            <dt class="stat-label">course records carried across intact</dt>
+            <dd class="stat-value">172,695</dd>
+          </div>
+          <div>
+            <dt class="stat-label">official grading scale, GPA &amp; CGPA</dt>
+            <dd class="stat-value">A&ndash;F</dd>
+          </div>
+          <div>
+            <dt class="stat-label">in operation &mdash; records systems since</dt>
+            <dd class="stat-value">2009</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="hero-visual">
+        <div class="product-frame" role="img" aria-label="ARPIS departmental broadsheet screen showing four students, coursework and exam scores, grades and GPA totals, with a verified stamp and grading summary.">
+          <div class="frame-bar" aria-hidden="true">
+            <div class="frame-dots"><span></span><span></span><span></span></div>
+            <div class="frame-address">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+              arpis.jasadplus.com / broadsheets
+            </div>
+            <span class="frame-note">Sample data</span>
+          </div>
+
+          <div class="app" aria-hidden="true">
+            <aside class="rail">
+              <div class="rail-brand">ARPIS</div>
+              <div class="rail-label">Registry</div>
+              <div class="rail-link">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                Overview
+              </div>
+              <div class="rail-link">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.9"/></svg>
+                Students
+              </div>
+              <div class="rail-link">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                Results
+              </div>
+              <div class="rail-link active">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+                Broadsheets
+              </div>
+              <div class="rail-link">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+                Transcripts
+              </div>
+              <div class="rail-link">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9 9 9 0 00-9 9z"/><path d="M12 7v5l3 2"/></svg>
+                Carry-overs
+              </div>
+              <div class="rail-foot">
+                <small>Session</small>
+                <span class="rail-session">2024/2025 &middot; First</span>
+                <div class="rail-user"><span class="rail-avatar">RA</span> Registry admin</div>
+              </div>
+            </aside>
+
+            <div class="app-main">
+              <div class="app-top">
+                <div>
+                  <h2 class="app-title">Departmental broadsheet</h2>
+                  <p class="app-sub">Computer Science &middot; 300 Level &middot; First semester</p>
+                </div>
+                <div class="app-tools">
+                  <span class="mini-select">First semester
+                    <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+                  </span>
+                  <span class="mini-btn">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>
+                    Generate
+                  </span>
+                </div>
+              </div>
+
+              <div class="paper">
+                <div class="paper-head">
+                  <div>
+                    <div class="paper-kicker">Federal University of Technology &middot; Registry</div>
+                    <h3 class="paper-title">Departmental broadsheet</h3>
+                    <p class="paper-meta">Computer Science &middot; 300 Level &middot; 2024/2025 first semester</p>
+                  </div>
+                  <div class="paper-head-right">
+                    <span class="verified">
+                      <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                      Verified
+                    </span>
+                    <span class="paper-date">12:04 &middot; registry copy</span>
+                  </div>
+                </div>
+
+                <div class="paper-scroll">
+                  <table class="sheet">
+                    <thead>
+                      <tr>
+                        <th class="num">S/N</th>
+                        <th>Matric no.</th>
+                        <th>Name</th>
+                        <th class="num col-cw">CW</th>
+                        <th class="num col-ex">EX</th>
+                        <th class="num">Total</th>
+                        <th class="num">Grade</th>
+                        <th class="num col-gp">GP</th>
+                        <th class="num">GPA</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="num">1</td>
+                        <td class="matric">CSC/22/001</td>
+                        <td class="name">OBI Martina</td>
+                        <td class="num col-cw">24</td>
+                        <td class="num col-ex">52</td>
+                        <td class="num total">76</td>
+                        <td class="num"><span class="grade a">A</span></td>
+                        <td class="num col-gp">4.0</td>
+                        <td class="num">4.72</td>
+                      </tr>
+                      <tr>
+                        <td class="num">2</td>
+                        <td class="matric">CSC/22/002</td>
+                        <td class="name">OKAFOR Daniel</td>
+                        <td class="num col-cw">21</td>
+                        <td class="num col-ex">41</td>
+                        <td class="num total">62</td>
+                        <td class="num"><span class="grade b">B</span></td>
+                        <td class="num col-gp">3.0</td>
+                        <td class="num">3.88</td>
+                      </tr>
+                      <tr>
+                        <td class="num">3</td>
+                        <td class="matric">CSC/22/003</td>
+                        <td class="name">EZE Grace</td>
+                        <td class="num col-cw">18</td>
+                        <td class="num col-ex">34</td>
+                        <td class="num total">52</td>
+                        <td class="num"><span class="grade c">C</span></td>
+                        <td class="num col-gp">2.0</td>
+                        <td class="num">3.15</td>
+                      </tr>
+                      <tr>
+                        <td class="num">4</td>
+                        <td class="matric">CSC/22/004</td>
+                        <td class="name">ADEYEMI Tunde</td>
+                        <td class="num col-cw">27</td>
+                        <td class="num col-ex">58</td>
+                        <td class="num total">85</td>
+                        <td class="num"><span class="grade a">A</span></td>
+                        <td class="num col-gp">4.0</td>
+                        <td class="num">4.66</td>
+                      </tr>
+                      <tr>
+                        <td class="num">5</td>
+                        <td class="matric">CSC/22/005</td>
+                        <td class="name">CHUKWU Ada</td>
+                        <td class="num col-cw">22</td>
+                        <td class="num col-ex">46</td>
+                        <td class="num total">68</td>
+                        <td class="num"><span class="grade b">B</span></td>
+                        <td class="num col-gp">3.0</td>
+                        <td class="num">3.94</td>
+                      </tr>
+                      <tr>
+                        <td class="num">6</td>
+                        <td class="matric">CSC/22/006</td>
+                        <td class="name">IBRAHIM Musa</td>
+                        <td class="num col-cw">25</td>
+                        <td class="num col-ex">55</td>
+                        <td class="num total">80</td>
+                        <td class="num"><span class="grade a">A</span></td>
+                        <td class="num col-gp">4.0</td>
+                        <td class="num">4.58</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="paper-foot">
+                  <span>Computed on the official A&ndash;F scale &middot; pass mark 40</span>
+                  <span><strong>CSC 301</strong> &middot; 3 units</span>
+                </div>
+              </div>
+
+              <div class="app-summary">
+                <div class="sum"><span>GPA</span><strong>4.72</strong></div>
+                <div class="sum"><span>CGPA</span><strong>4.41</strong></div>
+                <div class="sum"><span>Class</span><strong>2:1</strong></div>
+                <span class="flag">
+                  <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L14.7 3.9a2 2 0 00-3.4 0z"/></svg>
+                  3 carry-overs flagged
+                </span>
+              </div>
+
+              <div class="recent">
+                <div class="recent-head">
+                  <span>Recent exports</span>
+                  <span>View all</span>
+                </div>
+                <div class="recent-row">
+                  <span class="file">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+                    Departmental broadsheet &middot; <strong>CSC 300</strong>
+                  </span>
+                  <span class="tag">XLSX</span>
+                </div>
+                <div class="recent-row">
+                  <span class="file">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+                    University results sheet &middot; <strong>CSC 300</strong>
+                  </span>
+                  <span class="tag">PDF</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  (function () {
+    var toggle = document.getElementById('menu-toggle');
+    var panel = document.getElementById('mobile-nav');
+    if (!toggle || !panel) return;
+    toggle.addEventListener('click', function () {
+      var open = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!open));
+      panel.hidden = open;
+      toggle.querySelector('svg')?.setAttribute('data-open', String(!open));
+    });
+  })();
+</script>

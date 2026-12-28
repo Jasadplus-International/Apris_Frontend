@@ -1,0 +1,228 @@
+/* Result Entry — dense marks capture, live totals and the change audit. */
+
+.banner {
+  font-size: 13.5px;
+}
+
+.saveErrorHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.saveErrorDetail {
+  margin-top: 4px;
+  font-size: 12.5px;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ---- marks sheet --------------------------------------------------------- */
+.marksSheet {
+  margin-bottom: 0;
+}
+
+.hintRow {
+  display: flex;
+  align-items: center;
+  gap: var(--jp-space-2);
+  padding: var(--jp-space-4) var(--jp-space-5) 4px;
+  font-size: 12px;
+  color: var(--jp-muted);
+}
+
+.hintIcon {
+  flex: 0 0 auto;
+}
+
+.code {
+  font-family: var(--jp-font-mono);
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.marksScroll {
+  max-height: 66vh;
+  overflow: auto;
+}
+
+.marks {
+  font-size: 13.5px;
+}
+
+.marks thead th {
+  background: var(--jp-surface-2);
+  white-space: nowrap;
+}
+
+/* Mantine's cells default to left alignment — centre the numeric columns */
+.marks :is(th, td).center,
+.changes :is(th, td).center {
+  text-align: center;
+}
+
+.matric {
+  font-family: var(--jp-font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--jp-text);
+  white-space: nowrap;
+}
+
+.center {
+  text-align: center;
+}
+
+.colHint {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--jp-muted);
+}
+
+.scoreCell {
+  width: 150px;
+}
+
+.scoreInput {
+  font-family: var(--jp-font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreInvalid {
+  --input-bd: var(--jp-danger);
+  --input-bd-focus: var(--jp-danger);
+  color: var(--jp-danger);
+}
+
+.total {
+  text-align: center;
+  font-family: var(--jp-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- grade stamps (the global .stamp colours itself from currentColor) ---- */
+.gradePass {
+  color: var(--jp-success);
+}
+
+.gradeFail {
+  color: var(--jp-danger);
+}
+
+.gradeWarn {
+  color: var(--jp-warning);
+}
+
+.gradeMuted {
+  color: var(--jp-muted);
+}
+
+/* ---- change history ------------------------------------------------------ */
+.historySheet {
+  margin-top: var(--jp-space-5);
+}
+
+.historyToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 14px var(--jp-space-5);
+  border: 0;
+  border-radius: var(--jp-radius-lg);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.historyToggle:hover {
+  background: var(--jp-surface-2);
+}
+
+.historyToggle:focus-visible {
+  outline: 2px solid var(--jp-brand);
+  outline-offset: -2px;
+}
+
+.historyTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.historyIcon {
+  color: var(--jp-muted);
+}
+
+.countStamp {
+  color: var(--jp-muted);
+  font-size: 10.5px;
+}
+
+.historyShow {
+  font-size: 12px;
+  color: var(--jp-muted);
+}
+
+.historyEmpty {
+  padding: 0 var(--jp-space-5) var(--jp-space-4);
+  font-size: 12.5px;
+  color: var(--jp-muted);
+}
+
+.changes {
+  font-size: 12.5px;
+}
+
+.whenCell {
+  font-size: 12px;
+  color: var(--jp-muted);
+  white-space: nowrap;
+}
+
+.changeStudent {
+  font-size: 12.5px;
+}
+
+.changeMatric {
+  font-family: var(--jp-font-mono);
+  color: var(--jp-muted);
+  margin-right: var(--jp-space-2);
+}
+
+.changeCourse {
+  font-family: var(--jp-font-mono);
+  font-size: 12.5px;
+}
+
+.changeOld,
+.changeNew {
+  font-family: var(--jp-font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.changeOld {
+  color: var(--jp-muted);
+}
+
+.changeNew {
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.changeBy {
+  font-size: 12.5px;
+}

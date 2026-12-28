@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'motion/react';
 import {
-  Users, UserPlus, KeyRound, ShieldCheck, Loader2, ShieldOff, ShieldAlert, UserCog, QrCode, Lock,
-} from 'lucide-react';
-import { PageHeader, Button, Reveal } from '../components/ui';
+  ActionIcon, Alert, Group, Loader, Paper, Select, Text, TextInput,
+} from '@mantine/core';
+import {
+  IconUserPlus as UserPlus, IconKey as KeyRound, IconShieldCheck as ShieldCheck,
+  IconLoader2 as Loader2, IconShieldOff as ShieldOff, IconShieldExclamation as ShieldAlert,
+  IconUserCog as UserCog, IconAt as AtSign,
+} from '@tabler/icons-react';
+import { PageHeader, Button, Reveal, StatusBadge } from '../components/ui';
+import DataGrid from '../components/DataGrid';
 import { API, authFetch } from '../lib/api';
 import { onInstitutionChanged } from '../lib/useInstitution';
+import classes from './UsersManager.module.css';
 
 const ROLES = ['Admin', 'Developer', 'Lecturer', 'Standard'];
 const MANAGE = ['Admin', 'Developer'];
@@ -17,118 +24,214 @@ const ROLE_HINT = {
   Standard: 'Read-only access',
 };
 
-function MfaCard({ myUsername }) {
-  const [status, setStatus] = useState(null);
-  const [qr, setQr] = useState(null);
-  const [secret, setSecret] = useState('');
-  const [code, setCode] = useState('');
+// FastAPI errors arrive as JSON body {detail}; fall back to the raw text, then to a canned line.
+const mfaError = async (r, fallback) => {
+  const raw = await r.text().catch(() => '');
+  try {
+    const detail = JSON.parse(raw)?.detail;
+    if (typeof detail === 'string' && detail) return detail;
+  } catch { /* not JSON */ }
+  return raw || fallback;
+};
+
+// Exported so the Account page can render the same self-service card —
+// two-factor sign-in belongs to every role, not just user managers.
+export function MfaCard() {
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState(null);
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState(null); // {enabled, enrolling} — null until loaded
+  const [setup, setSetup] = useState(null); // {secret, qr} while enrolment is on screen
+  const [code, setCode] = useState('');
+  const [disableOpen, setDisableOpen] = useState(false);
 
-  const load = () =>
-    authFetch(`${API}/api/auth/mfa/status`)
-      .then(r => (r.ok ? r.json() : null))
-      .then(s => { if (s) setStatus(s); })
-      .catch(() => {});
-  useEffect(() => { load(); }, []);
-
-  const setup = async () => {
-    setBusy(true); setNote(null);
+  const load = async () => {
     try {
-      const r = await authFetch(`${API}/api/auth/mfa/setup`, { method: 'POST' });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.detail || 'Setup failed');
-      setQr(d.qr); setSecret(d.secret); setStatus({ enabled: false, enrolling: true });
-    } catch (e) { setNote({ bad: true, text: String(e.message || e) }); }
-    finally { setBusy(false); }
+      const r = await authFetch(`${API}/api/auth/mfa/status`);
+      if (!r.ok) { setError(await mfaError(r, 'Could not load your two-factor status.')); return; }
+      const s = await r.json();
+      setStatus({ enabled: !!s.enabled, enrolling: !!s.enrolling });
+    } catch {
+      setError('Could not reach the server.');
+    }
   };
+  useEffect(() => { queueMicrotask(load); }, []);
 
-  const act = async (path, body, okText) => {
-    setBusy(true); setNote(null);
+  const post = async (path, body, fallback) => {
+    if (busy) return null;
+    setBusy(true); setError('');
     try {
       const r = await authFetch(`${API}/api/auth/mfa/${path}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}),
       });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.detail || 'Failed');
-      if (path === 'activate') { setNote({ ok: true, text: okText }); setQr(null); setSecret(''); setCode(''); }
-      await load();
-    } catch (e) { setNote({ bad: true, text: String(e.message || e) }); }
-    finally { setBusy(false); }
+      if (!r.ok) { setError(await mfaError(r, fallback)); return null; }
+      return await r.json().catch(() => ({}));
+    } catch {
+      setError('Could not reach the server.');
+      return null;
+    } finally {
+      setBusy(false);
+    }
   };
+
+  // Enable → the backend returns the QR as a data-URL plus the secret for manual entry.
+  const startSetup = async () => {
+    setDisableOpen(false); setCode('');
+    const data = await post('setup', null, 'Could not start two-factor sign-in setup.');
+    if (data) setSetup(data);
+  };
+
+  const activate = async () => {
+    const data = await post('activate', { code: code.trim() }, 'Could not verify that code.');
+    if (!data) return;
+    setCode(''); setSetup(null);
+    load(); // re-fetches status → the enabled state below
+  };
+
+  const turnOff = async () => {
+    const data = await post('off', { code: code.trim() }, 'Could not disable two-factor sign-in.');
+    if (!data) return;
+    setCode(''); setDisableOpen(false);
+    load();
+  };
+
+  const codeField = (props = {}) => (
+    <TextInput
+      classNames={{ input: classes.codeInput }}
+      inputMode="numeric"
+      placeholder="______"
+      maxLength={6}
+      value={code}
+      onChange={(e) => setCode(String(e?.target?.value ?? e).replace(/[^\d]/g, ''))}
+      {...props}
+    />
+  );
+
+  let body;
+  if (!status) {
+    body = error ? (
+      <Text size="sm" c="red">{error}</Text>
+    ) : (
+      <Group gap="xs">
+        <Loader size="sm" color="seal" />
+        <Text size="sm" c="dimmed">Checking your two-factor status…</Text>
+      </Group>
+    );
+  } else if (status.enabled) {
+    body = (
+      <>
+        <h3 className={classes.mfaTitle}>
+          Two-factor sign-in <span className={classes.enabledStamp}>Enabled</span>
+        </h3>
+        <p className={classes.mfaCopy}>
+          You sign in with your password and a 6-digit code from your authenticator app.
+        </p>
+        {!disableOpen ? (
+          <Button variant="ghost" icon={ShieldOff} onClick={() => { setDisableOpen(true); setCode(''); }}>
+            Disable two-factor sign-in
+          </Button>
+        ) : (
+          <div className={classes.mfaNarrow}>
+            <label className={classes.fieldLabel}>Confirm a current code to disable</label>
+            {codeField({ autoFocus: true })}
+            <Group gap="xs" mt="sm">
+              <Button icon={busy ? Loader2 : ShieldOff} onClick={turnOff} disabled={busy || code.length !== 6}>
+                {busy ? 'Disabling…' : 'Turn off'}
+              </Button>
+              <Button variant="ghost" onClick={() => { setDisableOpen(false); setCode(''); setError(''); }}>Cancel</Button>
+            </Group>
+          </div>
+        )}
+      </>
+    );
+  } else if (setup) {
+    body = (
+      <>
+        <h3 className={classes.mfaTitle}>Scan and confirm</h3>
+        <p className={classes.mfaCopy}>
+          Scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, Authy)
+          — or enter the secret by hand — then enter the current 6-digit code below.
+        </p>
+        <div className={classes.qrStack}>
+          <img src={setup.qr} alt="Authenticator QR code" className={classes.qrImage} />
+          <div className={classes.secretWrap}>
+            <p className={classes.secretLabel}>Secret (for manual entry)</p>
+            <p className={classes.secretValue}>{setup.secret}</p>
+          </div>
+          <div className={classes.mfaNarrow}>
+            {codeField({ autoFocus: true })}
+          </div>
+        </div>
+        <Group gap="xs" mt="md">
+          <Button icon={busy ? Loader2 : ShieldCheck} onClick={activate} disabled={busy || code.length !== 6}>
+            {busy ? 'Verifying…' : 'Verify code'}
+          </Button>
+          <Button variant="ghost" onClick={() => { setSetup(null); setCode(''); setError(''); }}>Cancel</Button>
+        </Group>
+      </>
+    );
+  } else if (status.enrolling) {
+    body = (
+      <>
+        <h3 className={classes.mfaTitle}>Finish setting up two-factor sign-in</h3>
+        <p className={classes.mfaCopy}>
+          An enrolment is already in progress from an earlier setup. Enter the current 6-digit code from your
+          authenticator app to switch it on. (Not set up yet? Re-run enable below.)
+        </p>
+        <div className={classes.mfaNarrow}>
+          {codeField()}
+        </div>
+        <Group gap="xs" mt="md">
+          <Button icon={busy ? Loader2 : ShieldCheck} onClick={activate} disabled={busy || code.length !== 6}>
+            {busy ? 'Verifying…' : 'Verify code'}
+          </Button>
+          <Button variant="ghost" onClick={startSetup}>Re-scan the QR code</Button>
+        </Group>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <h3 className={classes.mfaTitle}>Two-factor sign-in</h3>
+        <p className={classes.mfaCopy}>
+          Two-factor sign-in is off. Enable it to add an extra layer of security: after your password,
+          sign-in asks for a code from an authenticator app.
+        </p>
+        <Button icon={busy ? Loader2 : ShieldCheck} onClick={startSetup} disabled={busy}>
+          {busy ? 'Preparing…' : 'Enable two-factor sign-in'}
+        </Button>
+      </>
+    );
+  }
 
   return (
     <Reveal>
-      <div className="bg-white border border-line rounded-xl p-6 mb-6">
-        <div className="flex items-center gap-2.5 mb-1 flex-wrap">
-          <Lock size={17} style={{ color: BRAND_BLUE }} className="shrink-0" />
-          <h3 className="font-display text-[16px] font-semibold text-ink">My sign-in security</h3>
-          {status?.enabled ? <span className="stamp" style={{ color: '#1f7a4d' }}>MFA on</span> : <span className="stamp text-mute">MFA off</span>}
-        </div>
-        <p className="text-[12px] text-mute mb-4">
-          Two-factor sign-in for <span className="font-mono text-ink">{myUsername}</span>: after your password, the platform
-          asks for a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy).
-        </p>
-
-        {note && (
-          <div className={`mb-3 text-[12.5px] rounded-lg px-3 py-2 ${note.bad ? 'text-fail bg-fail/5 border border-fail/25' : 'text-pass bg-pass/5 border border-pass/30'}`}>
-            {note.text}
-          </div>
+      <Paper withBorder radius="lg" p="lg" mb="md">
+        <Group align="flex-start" gap="md" wrap="nowrap">
+          <ShieldCheck size={24} className={status?.enabled ? classes.shieldOn : classes.shieldOff} />
+          <div>{body}</div>
+        </Group>
+        {error && (
+          <Alert color="red" variant="light" radius="sm" mt="md" className={classes.mfaError}>
+            {error}
+          </Alert>
         )}
-
-        {status?.enabled ? (
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="w-44">
-              <label className="block text-[12px] font-semibold text-mute mb-1.5">Confirm a code to disable</label>
-              <input className="field font-mono text-[13px]" inputMode="numeric" placeholder="6-digit code"
-                value={code} onChange={e => setCode(e.target.value)} maxLength={6} />
-            </div>
-            <Button variant="ghost" icon={busy ? Loader2 : ShieldOff} onClick={() => act('off', { code }, '')} disabled={busy || code.length !== 6}>
-              Disable MFA
-            </Button>
-          </div>
-        ) : qr ? (
-          <div className="flex flex-col sm:flex-row gap-6 items-start">
-            <img src={qr} alt="MFA QR code" className="w-40 h-40 rounded-lg border border-line bg-white" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[12.5px] text-mute leading-relaxed mb-2">
-                1 · Scan with your authenticator app, or type this key manually:<br />
-                <span className="font-mono text-[11px] text-ink break-all">{secret}</span><br />
-                2 · Enter the 6-digit code it shows:
-              </p>
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="w-40">
-                  <input className="field font-mono text-[13px]" inputMode="numeric" placeholder="6-digit code"
-                    value={code} onChange={e => setCode(e.target.value)} maxLength={6} />
-                </div>
-                <Button icon={busy ? Loader2 : QrCode} onClick={() => act('activate', { code }, 'MFA enabled — your next sign-in will ask for a code.')}
-                  disabled={busy || code.length !== 6}>
-                  {busy ? 'Verifying…' : 'Turn on MFA'}
-                </Button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <Button icon={busy ? Loader2 : ShieldCheck} onClick={setup} disabled={busy}>
-            {busy ? 'Preparing…' : 'Enable two-factor sign-in'}
-          </Button>
-        )}
-      </div>
+      </Paper>
     </Reveal>
   );
 }
 
-const BRAND_BLUE = '#2c5697';
-
 export default function UsersManager({ myRole, myUsername }) {
   const [users, setUsers] = useState(null);
   const [loadFail, setLoadFail] = useState(false);
-  const [form, setForm] = useState({ username: '', password: '', role: 'Lecturer' });
+  const [form, setForm] = useState({ username: '', password: '', role: 'Lecturer', email: '' });
   const [busy, setBusy] = useState(null);
   const [note, setNote] = useState(null);
   const [resetFor, setResetFor] = useState(null);
   const [resetPw, setResetPw] = useState('');
+  const [emailFor, setEmailFor] = useState(null);
+  const [emailDraft, setEmailDraft] = useState('');
   const canManage = myRole && MANAGE.includes(myRole);
+  const reduce = useReducedMotion();
 
   const load = async () => {
     setLoadFail(false);
@@ -149,7 +252,12 @@ export default function UsersManager({ myRole, myUsername }) {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       const data = await r.json();
-      if (!r.ok) { setNote({ bad: true, text: data.detail }); return; }
+      if (!r.ok) {
+        // detail is usually a string, but FastAPI validation errors arrive as
+        // an array — never render that raw (an object child crashes React)
+        setNote({ bad: true, text: typeof data.detail === 'string' && data.detail ? data.detail : 'Action failed' });
+        return;
+      }
       setNote({ ok: true, text: data.username ? `${data.username} updated.` : 'Done.' });
       after?.();
       await load();
@@ -159,8 +267,123 @@ export default function UsersManager({ myRole, myUsername }) {
 
   const add = (e) => {
     e.preventDefault();
-    post('add', form, 'add', () => setForm({ username: '', password: '', role: 'Lecturer' }));
+    // email is optional — only sent when the manager filled one in
+    const body = { ...form };
+    if (form.email.trim()) body.email = form.email.trim();
+    else delete body.email;
+    post('add', body, 'add', () => setForm({ username: '', password: '', role: 'Lecturer', email: '' }));
   };
+
+  const columns = [
+    {
+      field: 'username',
+      headerName: 'Username',
+      flex: 1.4,
+      minWidth: 190,
+      cellRenderer: (p) => (
+        <div>
+          <div className={classes.username}>{p.data.username}</div>
+          <div className={classes.roleHint}>{ROLE_HINT[p.data.role] || ''}</div>
+        </div>
+      ),
+    },
+    {
+      field: 'email',
+      headerName: 'Email',
+      flex: 1.2,
+      minWidth: 190,
+      cellRenderer: (p) => <span className={classes.email}>{p.value || '—'}</span>,
+    },
+    {
+      field: 'role',
+      headerName: 'Role',
+      width: 160,
+      cellRenderer: (p) => (canManage ? (
+        <Select
+          value={p.data.role}
+          onChange={(value) => {
+            if (value) post('role', { username: p.data.username, role: value }, `role-${p.data.username}`);
+          }}
+          disabled={busy === `role-${p.data.username}` || p.data.username === myUsername}
+          title={p.data.username === myUsername ? 'You cannot change your own role' : ''}
+          data={ROLES.map((r) => ({ value: r, label: r }))}
+          allowDeselect={false}
+          size="xs"
+          aria-label={`Role for ${p.data.username}`}
+        />
+      ) : <span className={classes.email}>{p.data.role}</span>),
+    },
+    {
+      field: 'is_active',
+      headerName: 'Status',
+      width: 140,
+      cellRenderer: (p) => (
+        <StatusBadge tone={p.data.is_active ? 'success' : 'danger'}>
+          {p.data.is_active ? 'Active' : 'Deactivated'}
+        </StatusBadge>
+      ),
+    },
+    {
+      field: 'last_login',
+      headerName: 'Last sign-in',
+      minWidth: 200,
+      cellRenderer: (p) => (
+        <span className={classes.email}>
+          {p.data.last_login ? new Date(p.data.last_login).toLocaleString() : 'Never'}
+        </span>
+      ),
+    },
+  ];
+
+  if (canManage) {
+    columns.push({
+      headerName: 'Actions',
+      pinned: 'right',
+      headerClass: 'jp-actions-header',
+      flex: 0,
+      sortable: false,
+      resizable: false,
+      width: 132,
+      minWidth: 132,
+      cellRenderer: (p) => {
+        const u = p.data;
+        return (
+          <Group gap={4} justify="flex-end" wrap="nowrap">
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label={`Reset password for ${u.username}`}
+              title="Reset password"
+              onClick={() => { setResetFor(u.username); setResetPw(''); setEmailFor(null); }}
+              disabled={busy?.startsWith('reset')}
+            >
+              <KeyRound size={15} />
+            </ActionIcon>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label={`Reset email for ${u.username}`}
+              title="Reset email"
+              onClick={() => { setEmailFor(u.username); setEmailDraft(u.email || ''); setResetFor(null); }}
+              disabled={busy?.startsWith('email-')}
+            >
+              <AtSign size={15} />
+            </ActionIcon>
+            <ActionIcon
+              variant="subtle"
+              color={u.is_active ? 'red' : 'green'}
+              aria-label={`${u.is_active ? 'Deactivate' : 'Activate'} ${u.username}`}
+              title={u.username === myUsername ? 'You cannot deactivate yourself' : (u.is_active ? 'Deactivate account' : 'Activate account')}
+              onClick={() => post('toggle', { username: u.username }, `toggle-${u.username}`)}
+              disabled={busy === `toggle-${u.username}` || u.username === myUsername}
+            >
+              {u.is_active ? <ShieldOff size={15} /> : <ShieldCheck size={15} />}
+            </ActionIcon>
+          </Group>
+        );
+      },
+    });
+  }
 
   return (
     <div>
@@ -170,79 +393,48 @@ export default function UsersManager({ myRole, myUsername }) {
         subtitle="The people at your institution who work with records. Accounts live strictly inside your university's database — no other institution exists as far as this list is concerned."
       />
 
-      <MfaCard myUsername={myUsername} />
+      <MfaCard />
 
       {note && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-          className={`mb-5 rounded-xl border px-5 py-4 text-sm flex items-center gap-2.5 ${
-            note.ok ? 'border-pass/30 bg-pass/5 text-pass' : 'border-fail/25 bg-fail/5 text-fail'}`}>
-          {note.ok ? <ShieldCheck size={17} /> : <ShieldAlert size={17} />} {note.text}
+        <motion.div
+          initial={reduce ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <Alert
+            color={note.ok ? 'green' : 'red'}
+            variant="light"
+            radius="md"
+            mb="md"
+            icon={note.ok ? <ShieldCheck size={17} /> : <ShieldAlert size={17} />}
+            className={classes.noteText}
+          >
+            {note.text}
+          </Alert>
         </motion.div>
       )}
 
       {users === null ? (
-        <div className="flex items-center gap-2.5 text-mute text-sm py-8"><Loader2 size={16} className="animate-spin" /> Loading…</div>
+        <Group gap="xs" className={classes.loading}>
+          <Loader size="sm" color="seal" />
+          <Text size="sm" c="dimmed">Loading…</Text>
+        </Group>
       ) : loadFail ? (
-        <div className="bg-fail/5 border border-fail/25 text-fail rounded-xl px-5 py-4 text-sm">The records server could not be reached — start the backend and reload.</div>
+        <Alert color="red" variant="light" radius="md">
+          Could not reach the server. Check your connection and reload the page.
+        </Alert>
       ) : (
         <>
           {/* accounts table */}
           <Reveal>
-            <div className="bg-white border border-line rounded-xl overflow-hidden mb-6">
-              <table className="ledger">
-                <thead>
-                  <tr><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th>{canManage && <th className="text-right">Actions</th>}</tr>
-                </thead>
-                <tbody>
-                  {users.map((u) => (
-                    <tr key={u.username}>
-                      <td>
-                        <div className="font-medium text-ink">{u.username}</div>
-                        <div className="text-[11px] text-mute">{ROLE_HINT[u.role] || ''}</div>
-                      </td>
-                      <td>
-                        {canManage ? (
-                          <select
-                            value={u.role}
-                            disabled={busy === `role-${u.username}`}
-                            onChange={(e) => post('role', { username: u.username, role: e.target.value }, `role-${u.username}`)}
-                            className="appearance-none bg-transparent text-[12.5px] text-ink border border-line rounded-md px-2 py-1 hover:border-ink/30 cursor-pointer"
-                          >
-                            {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-                          </select>
-                        ) : <span className="text-[12.5px] text-mute">{u.role}</span>}
-                      </td>
-                      <td>
-                        {u.is_active
-                          ? <span className="stamp" style={{ color: '#1f7a4d' }}>Active</span>
-                          : <span className="stamp" style={{ color: '#b3261e' }}>Deactivated</span>}
-                      </td>
-                      <td className="text-[12.5px] text-mute">{u.last_login ? new Date(u.last_login).toLocaleString() : 'Never'}</td>
-                      {canManage && (
-                        <td className="text-right whitespace-nowrap">
-                          <button
-                            onClick={() => { setResetFor(u.username); setResetPw(''); }}
-                            disabled={busy?.startsWith('reset')}
-                            className="text-[12px] text-mute hover:text-ink transition-colors inline-flex items-center gap-1.5 mr-4"
-                          >
-                            <KeyRound size={13} /> Password
-                          </button>
-                          <button
-                            onClick={() => post('toggle', { username: u.username }, `toggle-${u.username}`)}
-                            disabled={busy === `toggle-${u.username}` || u.username === myUsername}
-                            title={u.username === myUsername ? 'You cannot deactivate yourself' : ''}
-                            className={`text-[12px] transition-colors inline-flex items-center gap-1.5 disabled:opacity-40 ${
-                              u.is_active ? 'text-fail hover:opacity-70' : 'text-pass'}`}
-                          >
-                            <ShieldOff size={13} /> {u.is_active ? 'Deactivate' : 'Activate'}
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Paper withBorder radius="lg" className={classes.gridWrap}>
+              <DataGrid
+                height={520}
+                rowData={users}
+                columnDefs={columns}
+                emptyTitle="No accounts yet"
+                emptyHint="Add a staff account to get started."
+              />
+            </Paper>
           </Reveal>
 
           {/* password reset drawer */}
@@ -250,18 +442,53 @@ export default function UsersManager({ myRole, myUsername }) {
             <Reveal>
               <form
                 onSubmit={(e) => { e.preventDefault(); post('reset', { username: resetFor, new_password: resetPw }, `reset-${resetFor}`, () => setResetFor(null)); }}
-                className="mb-6 bg-white border border-line rounded-xl p-6"
+                className={classes.drawer}
               >
-                <h3 className="font-display text-[16px] font-semibold text-ink mb-1">Reset password — <span className="font-mono">{resetFor}</span></h3>
-                <p className="text-[12px] text-mute mb-4">The user signs in with the new password immediately.</p>
-                <div className="flex gap-3 max-w-md">
-                  <input type="password" className="field" placeholder="New password (8+ characters)"
-                    value={resetPw} onChange={(e) => setResetPw(e.target.value)} autoComplete="new-password" />
+                <h3 className={classes.drawerTitle}>Reset password — <span className={classes.mono}>{resetFor}</span></h3>
+                <p className={classes.drawerCopy}>The user signs in with the new password immediately.</p>
+                <Group gap="sm" className={classes.drawerRow} align="center">
+                  <TextInput
+                    type="password"
+                    placeholder="New password (8+ characters)"
+                    value={resetPw}
+                    onChange={(e) => setResetPw(e?.target?.value ?? e)}
+                    autoComplete="new-password"
+                    className={classes.drawerInput}
+                  />
                   <Button type="submit" icon={KeyRound} disabled={resetPw.length < 8 || busy === `reset-${resetFor}`}>
                     {busy === `reset-${resetFor}` ? 'Saving…' : 'Set password'}
                   </Button>
                   <Button variant="ghost" onClick={() => setResetFor(null)}>Cancel</Button>
-                </div>
+                </Group>
+              </form>
+            </Reveal>
+          )}
+
+          {/* reset-address drawer — the address forgot-password emails go to */}
+          {canManage && emailFor && (
+            <Reveal>
+              <form
+                onSubmit={(e) => { e.preventDefault(); post('email', { username: emailFor, email: emailDraft.trim() }, `email-${emailFor}`, () => setEmailFor(null)); }}
+                className={classes.drawer}
+              >
+                <h3 className={classes.drawerTitle}>Reset email — <span className={classes.mono}>{emailFor}</span></h3>
+                <p className={classes.drawerCopy}>
+                  The address "Forgot password?" sends a reset link to. Users set their own on My account; as a manager you can record or correct it here.
+                </p>
+                <Group gap="sm" className={classes.drawerRow} align="center">
+                  <TextInput
+                    type="email"
+                    placeholder="name@school.edu.ng"
+                    value={emailDraft}
+                    onChange={(e) => setEmailDraft(e?.target?.value ?? e)}
+                    autoComplete="off"
+                    className={classes.drawerInput}
+                  />
+                  <Button type="submit" icon={busy === `email-${emailFor}` ? Loader2 : AtSign} disabled={!emailDraft.trim() || busy === `email-${emailFor}`}>
+                    {busy === `email-${emailFor}` ? 'Saving…' : 'Save email'}
+                  </Button>
+                  <Button variant="ghost" onClick={() => setEmailFor(null)}>Cancel</Button>
+                </Group>
               </form>
             </Reveal>
           )}
@@ -269,42 +496,68 @@ export default function UsersManager({ myRole, myUsername }) {
           {/* add staff */}
           {canManage && (
             <Reveal>
-              <form onSubmit={add} className="bg-white border border-line rounded-xl p-6 max-w-3xl">
-                <div className="flex items-center gap-2.5 mb-1">
-                  <UserPlus size={17} style={{ color: '#2C5697' }} />
-                  <h3 className="font-display text-[16px] font-semibold text-ink">Add a staff account</h3>
-                </div>
-                <p className="text-[12px] text-mute mb-5">
+              <form onSubmit={add} className={classes.addForm}>
+                <Group gap={10} mb={4} wrap="nowrap">
+                  <UserPlus size={17} className={classes.addIcon} />
+                  <h3 className={classes.drawerTitle}>Add a staff account</h3>
+                </Group>
+                <p className={classes.addCopy}>
                   Give the account to one person and the role that matches their duties.
-                  Deactivated accounts cannot sign in.
+                  Deactivated accounts cannot sign in. The email is optional — it is where
+                  a "Forgot password?" reset link is sent.
                 </p>
-                <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_200px_auto] gap-3 items-start">
+                <div className={classes.addGrid}>
                   <div>
-                    <label className="block text-[12px] font-semibold text-mute mb-1.5">Username</label>
-                    <input className="field" placeholder="e.g. mrs_adeoye" value={form.username}
-                      onChange={(e) => setForm({ ...form, username: e.target.value })} autoComplete="off" />
+                    <label className={classes.fieldLabel}>Username</label>
+                    <TextInput
+                      placeholder="e.g. mrs_adeoye"
+                      value={form.username}
+                      onChange={(e) => setForm({ ...form, username: e?.target?.value ?? e })}
+                      autoComplete="off"
+                    />
                   </div>
                   <div>
-                    <label className="block text-[12px] font-semibold text-mute mb-1.5">Password</label>
-                    <input type="password" className="field" placeholder="8+ characters" value={form.password}
-                      onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="new-password" />
+                    <label className={classes.fieldLabel}>Password</label>
+                    <TextInput
+                      type="password"
+                      placeholder="8+ characters"
+                      value={form.password}
+                      onChange={(e) => setForm({ ...form, password: e?.target?.value ?? e })}
+                      autoComplete="new-password"
+                    />
                   </div>
                   <div>
-                    <label className="block text-[12px] font-semibold text-mute mb-1.5">Role</label>
-                    <select className="field" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-                      {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-                    </select>
+                    <label className={classes.fieldLabel}>Email (optional)</label>
+                    <TextInput
+                      type="email"
+                      placeholder="name@school.edu.ng"
+                      value={form.email}
+                      onChange={(e) => setForm({ ...form, email: e?.target?.value ?? e })}
+                      autoComplete="off"
+                    />
                   </div>
-                  <Button type="submit" icon={busy === 'add' ? Loader2 : UserPlus} disabled={busy === 'add'} className="mt-6">
-                    {busy === 'add' ? 'Creating…' : 'Create account'}
-                  </Button>
+                  <div>
+                    <label className={classes.fieldLabel}>Role</label>
+                    <Select
+                      value={form.role}
+                      onChange={(value) => setForm({ ...form, role: value })}
+                      data={ROLES.map((r) => ({ value: r, label: r }))}
+                      allowDeselect={false}
+                      aria-label="Role"
+                    />
+                  </div>
+                  <div className={classes.addBtnWrap}>
+                    <Button type="submit" icon={busy === 'add' ? Loader2 : UserPlus} disabled={busy === 'add'}>
+                      {busy === 'add' ? 'Creating…' : 'Create account'}
+                    </Button>
+                  </div>
                 </div>
               </form>
             </Reveal>
           )}
 
           {!canManage && (
-            <p className="mt-8 text-[12px] text-mute flex items-center gap-2">
+            <p className={classes.footerNote}>
               <UserCog size={13} /> Ask your registry administrator for account changes.
             </p>
           )}

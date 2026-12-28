@@ -1,0 +1,190 @@
+/* Sessional result slip — the printed document sheet. */
+
+.wrap {
+  max-width: 768px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-6);
+}
+
+.errorSheet {
+  max-width: 576px;
+  margin: 0 auto;
+}
+
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jp-space-2);
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--jp-muted);
+  cursor: pointer;
+  transition: color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.backBtn:hover {
+  color: var(--jp-brand);
+}
+
+.backIcon {
+  transition: transform var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.backBtn:hover .backIcon {
+  transform: translateX(-2px);
+}
+
+/* ---- sheet --------------------------------------------------------------- */
+.sheet {
+  padding: var(--jp-space-9);
+  border: 1px solid var(--jp-border-strong);
+  border-radius: var(--jp-radius-xs);
+  background: var(--jp-surface);
+  color: var(--jp-text);
+  box-shadow: var(--jp-shadow-lg);
+}
+
+@media (max-width: 640px) {
+  .sheet {
+    padding: var(--jp-space-5);
+  }
+}
+
+.sheetHead {
+  margin-bottom: var(--jp-space-7);
+  padding-bottom: var(--jp-space-6);
+  border-bottom: 2px solid var(--jp-text-2);
+  text-align: center;
+}
+
+.instLine {
+  margin-bottom: var(--jp-space-2);
+  font-family: var(--jp-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--jp-muted);
+}
+
+.sheetTitle {
+  margin: 0;
+  font-family: var(--jp-font-display);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--jp-text);
+}
+
+.profileGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--jp-space-4);
+  margin-bottom: var(--jp-space-7);
+  font-size: 14px;
+}
+
+.profileCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profileCol p {
+  margin: 0;
+}
+
+.profileRight {
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .profileGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .profileRight {
+    text-align: left;
+  }
+}
+
+.metaLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--jp-muted);
+}
+
+.mono {
+  font-family: var(--jp-font-mono);
+}
+
+/* ---- results table ------------------------------------------------------- */
+.slipTable {
+  font-size: 13.5px;
+}
+
+/* the global .ledger left-aligns headers — centre the numeric columns */
+.slipTable :is(th, td).center {
+  text-align: center;
+}
+
+/* the slip is one short printed sheet — keep its header in the document flow
+   instead of letting the ledger's sticky header trail the viewport */
+.slipTable thead th {
+  position: static;
+}
+
+.courseCode {
+  font-family: var(--jp-font-mono);
+  white-space: nowrap;
+}
+
+.grade {
+  font-weight: 700;
+}
+
+.totalsRow {
+  background: var(--jp-surface-2);
+}
+
+.footLabel {
+  text-align: right;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.gpa {
+  font-family: var(--jp-font-display);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* ---- footer -------------------------------------------------------------- */
+.footRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jp-space-4);
+  margin-top: var(--jp-space-8);
+}
+
+.footNote {
+  margin: 0;
+  font-size: 11px;
+  font-style: italic;
+  color: var(--jp-faint);
+}
+
+@media print {
+  .sheet {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+}

@@ -1,0 +1,274 @@
+/* ---- session hero -------------------------------------------------------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  margin-bottom: var(--jp-space-6);
+  padding: 28px 32px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--jp-radius-xl);
+  background: var(--jp-surface-inverse);
+  color: var(--jp-on-inverse);
+  box-shadow: var(--jp-shadow-md);
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(520px 180px at 88% -15%, rgba(216, 178, 90, 0.16), transparent 72%);
+  pointer-events: none;
+}
+
+.heroMain {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.crestRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.crest {
+  height: 44px;
+  max-width: 210px;
+  object-fit: contain;
+  padding: 5px;
+  border-radius: var(--jp-radius-md);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--jp-shadow-xs);
+}
+
+.crestFallback {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--jp-radius-md);
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.instName {
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.sessionRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.liveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--jp-nav-accent);
+  box-shadow: 0 0 0 4px rgba(216, 178, 90, 0.14);
+}
+
+.sessionLabel {
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.sessionName {
+  font-family: var(--jp-font-display);
+  font-size: clamp(1.9rem, 1.4rem + 1.4vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+
+.sessionMeta {
+  margin-top: 6px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.heroStats {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 32px;
+  padding-left: 32px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.heroStatValue {
+  font-family: var(--jp-font-display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroStatLabel {
+  margin-top: 4px;
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+@media (max-width: 640px) {
+  .hero {
+    padding: 22px;
+  }
+  .heroStats {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 22px;
+    padding: 18px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 0;
+  }
+}
+
+/* ---- section cards ------------------------------------------------------- */
+.sectionTitle {
+  margin: 0 0 14px;
+  font-family: var(--jp-font-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.workflowList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workflow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 12px;
+  margin-left: -12px;
+  border: 1px solid transparent;
+  border-radius: var(--jp-radius-md);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--jp-dur-fast) var(--jp-ease-standard),
+    border-color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.workflow:hover {
+  background: var(--jp-surface-2);
+  border-color: var(--jp-border);
+}
+
+.workflow:focus-visible {
+  outline: 2px solid var(--jp-brand);
+  outline-offset: 1px;
+}
+
+.workflowIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-surface-3);
+  color: var(--jp-text-2);
+  transition:
+    background-color var(--jp-dur-fast) var(--jp-ease-standard),
+    color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.workflow:hover .workflowIcon {
+  background: var(--jp-brand-soft);
+  color: var(--jp-brand);
+}
+
+.workflowText {
+  flex: 1;
+  min-width: 0;
+}
+
+.workflowTitle {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.workflowDesc {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--jp-muted);
+}
+
+.workflowArrow {
+  flex: 0 0 auto;
+  color: var(--jp-border-strong);
+  transition:
+    color var(--jp-dur-fast) var(--jp-ease-standard),
+    transform var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.workflow:hover .workflowArrow {
+  color: var(--jp-brand);
+  transform: translateX(2px);
+}
+
+.deptList {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.deptRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.deptIndex {
+  width: 20px;
+  font-family: var(--jp-font-mono);
+  font-size: 11px;
+  color: var(--jp-muted);
+}
+
+.deptRule {
+  flex: 1;
+  height: 1px;
+  background: var(--jp-border);
+}
+
+.deptName {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--jp-text);
+}
+
+.deptNote {
+  margin: 14px 0 0;
+  font-size: 11.5px;
+  color: var(--jp-muted);
+}

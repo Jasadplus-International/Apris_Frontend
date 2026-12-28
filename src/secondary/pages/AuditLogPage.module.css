@@ -1,0 +1,80 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jp-space-3);
+  margin-bottom: var(--jp-space-4);
+}
+
+.search {
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+
+.filter {
+  flex: 0 1 220px;
+  min-width: 180px;
+}
+
+.sheet {
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface);
+  overflow: hidden;
+}
+
+.head {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--jp-border);
+  background: var(--jp-surface-2);
+}
+
+.right {
+  text-align: right;
+}
+
+.num {
+  text-align: right;
+  font-family: var(--jp-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.newScore {
+  font-weight: 700;
+  color: var(--jp-text);
+}
+
+.when {
+  font-size: 11.5px;
+  color: var(--jp-muted);
+  white-space: nowrap;
+}
+
+.student {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--jp-text);
+  white-space: nowrap;
+}
+
+.admission {
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  color: var(--jp-muted);
+  white-space: nowrap;
+}
+
+.foot {
+  padding: 10px 16px;
+  border-top: 1px solid var(--jp-border);
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  color: var(--jp-muted);
+}
+
+@media (max-width: 560px) {
+  .filter,
+  .search {
+    flex: 1 1 100%;
+  }
+}

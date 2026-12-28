@@ -1,0 +1,89 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--jp-space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--jp-space-5);
+}
+
+.search {
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+
+.count {
+  font-family: var(--jp-font-mono);
+  font-size: var(--jp-text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--jp-muted);
+}
+
+.noteText {
+  font-size: 13.5px;
+}
+
+.sheet {
+  overflow: hidden;
+}
+
+.indexCol {
+  width: 56px;
+}
+
+.code {
+  font-family: var(--jp-font-mono);
+  font-size: var(--jp-text-xs);
+  color: var(--jp-muted);
+}
+
+.name {
+  font-family: var(--jp-font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.muted {
+  font-size: 13px;
+  color: var(--jp-muted);
+}
+
+.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.editBtn {
+  color: var(--jp-muted);
+}
+
+.editBtn:hover {
+  color: var(--jp-brand);
+  background: var(--jp-brand-soft);
+}
+
+.delBtn {
+  color: var(--jp-muted);
+}
+
+.delBtn:hover {
+  color: var(--jp-danger);
+  background: var(--jp-danger-soft);
+}
+
+.formNote {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--jp-muted);
+}
+
+.confirmText {
+  line-height: 1.6;
+}
+
+.dangerStrong {
+  font-weight: 600;
+  color: var(--jp-danger);
+}

@@ -1,66 +1,101 @@
-import React, { useEffect, useState } from 'react';
-import { motion, useReducedMotion, AnimatePresence } from 'framer-motion';
-import { X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import {
+  Button as MButton,
+  Modal as MModal,
+  Paper,
+  Loader,
+  Group,
+} from '@mantine/core';
+import classes from './ui.module.css';
+
+/* ---------------------------------------------------------------------------
+   Shared presentation kit.
+
+   Every export here kept its original prop signature during the UI migration,
+   so pages could adopt the Mantine-based look without touching their logic.
+   ------------------------------------------------------------------------- */
 
 /* ---------- Animated count-up ---------- */
 export function CountUp({ value, decimals = 0, duration = 1.1 }) {
   const reduce = useReducedMotion();
-  const [display, setDisplay] = useState(reduce ? value : 0);
+  const target = Number(value) || 0;
+  const [display, setDisplay] = useState(reduce ? target : 0);
+
   useEffect(() => {
-    if (reduce) { setDisplay(value); return; }
-    let raf; const start = performance.now();
+    let raf;
+    if (reduce) {
+      // Defer to the next frame so the effect does not synchronously cascade a
+      // render when the user has asked for reduced motion.
+      raf = requestAnimationFrame(() => setDisplay(target));
+      return () => cancelAnimationFrame(raf);
+    }
+    const start = performance.now();
     const tick = (now) => {
       const t = Math.min((now - start) / (duration * 1000), 1);
       const eased = 1 - Math.pow(1 - t, 3);
-      setDisplay(value * eased);
+      setDisplay(target * eased);
       if (t < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [value, duration, reduce]);
-  return <>{display.toLocaleString('en-US', { maximumFractionDigits: decimals, minimumFractionDigits: decimals })}</>;
+  }, [target, duration, reduce]);
+
+  return (
+    <>
+      {display.toLocaleString('en-US', {
+        maximumFractionDigits: decimals,
+        minimumFractionDigits: decimals,
+      })}
+    </>
+  );
 }
 
 /* ---------- Page header ---------- */
 export function PageHeader({ eyebrow, title, subtitle, actions }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-      <div>
+    <div className={classes.header}>
+      <div className={classes.headerMain}>
         {eyebrow && (
-          <div className="flex items-center gap-2 mb-2">
-            <span className="h-px w-6 bg-seal inline-block" aria-hidden="true" />
-            <span className="font-mono text-[11.5px] text-mute">{eyebrow}</span>
+          <div className={classes.eyebrowRow}>
+            <span className={classes.rule} aria-hidden="true" />
+            <p className={classes.eyebrow}>{eyebrow}</p>
           </div>
         )}
-        <h1 className="font-display text-3xl font-semibold text-ink leading-tight">{title}</h1>
-        {subtitle && <p className="text-mute mt-1.5 max-w-prose">{subtitle}</p>}
+        <h1 className={classes.title}>{title}</h1>
+        {subtitle && <p className={classes.subtitle}>{subtitle}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2.5">{actions}</div>}
+      {actions && <div className={classes.actions}>{actions}</div>}
     </div>
   );
 }
 
 /* ---------- Stat card ---------- */
 export function StatCard({ icon: Icon, label, value, note, accent = false, delay = 0 }) {
+  const reduce = useReducedMotion();
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14 }}
+      initial={reduce ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-white border border-line rounded-xl p-5 flex gap-4 items-start hover:border-[#c8d0dd] hover:shadow-[0_10px_28px_-14px_rgba(16,30,56,0.18)] transition-shadow"
+      transition={{ delay: reduce ? 0 : delay, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      style={{ height: '100%' }}
     >
-      {Icon && (
-        <div className={`mt-0.5 grid place-items-center w-10 h-10 rounded-lg ${accent ? 'bg-seal/10 text-seal' : 'bg-ink/5 text-ink'}`}>
-          <Icon size={19} strokeWidth={2} />
-        </div>
-      )}
-      <div className="min-w-0">
-        <div className="text-[12.5px] font-medium text-mute">{label}</div>
-        <div className="font-display text-[30px] leading-tight font-semibold text-ink tabular-nums">
-          <CountUp value={value} />
-        </div>
-        {note && <div className="text-[11.5px] text-mute mt-0.5 truncate">{note}</div>}
-      </div>
+      <Paper withBorder p="lg" className={classes.stat}>
+        <Group gap="md" align="flex-start" wrap="nowrap">
+          {Icon && (
+            <div className={`${classes.statIcon} ${accent ? classes.statIconAccent : ''}`}>
+              <Icon size={19} stroke={2} />
+            </div>
+          )}
+          <div style={{ minWidth: 0 }}>
+            <p className={classes.statLabel}>{label}</p>
+            <p className={classes.statValue}>
+              <CountUp value={value} />
+            </p>
+            {note && <p className={classes.statNote}>{note}</p>}
+          </div>
+        </Group>
+      </Paper>
     </motion.div>
   );
 }
@@ -68,73 +103,57 @@ export function StatCard({ icon: Icon, label, value, note, accent = false, delay
 /* ---------- Modal ---------- */
 export function Modal({ open, onClose, title, children, wide = false }) {
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="fixed inset-0 z-50 grid place-items-center p-4 bg-ink/45 backdrop-blur-[3px]"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          onClick={onClose}
-        >
-          <motion.div
-            onClick={(e) => e.stopPropagation()}
-            initial={{ opacity: 0, y: 26, scale: 0.965 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 18, scale: 0.97 }}
-            transition={{ type: 'spring', bounce: 0.28, duration: 0.5 }}
-            className={`bg-white rounded-2xl shadow-2xl w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} max-h-[88vh] overflow-y-auto`}
-          >
-            <div className="flex items-center justify-between px-7 pt-6 pb-4 border-b border-line sticky top-0 bg-white z-10">
-              <h2 className="font-display text-xl font-semibold text-ink">{title}</h2>
-              <button
-                onClick={onClose}
-                className="p-2 -mr-2 rounded-lg text-mute hover:text-ink hover:bg-paper transition"
-                aria-label="Close"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="p-7">{children}</div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <MModal
+      opened={!!open}
+      onClose={onClose}
+      title={title}
+      size={wide ? '48rem' : '32rem'}
+      radius="lg"
+      centered
+      overlayProps={{ backgroundOpacity: 0.45, blur: 3 }}
+      transitionProps={{ transition: 'pop', duration: 180 }}
+    >
+      {children}
+    </MModal>
   );
 }
 
 /* ---------- Buttons ---------- */
+const BUTTON_VARIANTS = {
+  primary: { variant: 'filled', color: 'seal' },
+  ghost: { variant: 'default', color: 'gray' },
+  subtle: { variant: 'subtle', color: 'gray' },
+  danger: { variant: 'filled', color: 'red' },
+};
+
 export function Button({ children, variant = 'primary', icon: Icon, className = '', ...props }) {
-  const styles = {
-    primary: 'bg-seal text-white hover:bg-seal-2 shadow-[0_1px_0_rgba(255,255,255,0.15)_inset,0_6px_14px_-6px_rgba(138,40,55,0.45)]',
-    ghost: 'bg-white text-ink border border-line hover:border-ink/25 hover:bg-paper',
-    subtle: 'text-mute hover:text-ink hover:bg-paper',
-    danger: 'bg-fail text-white hover:brightness-110',
-  }[variant];
+  const look = BUTTON_VARIANTS[variant] || BUTTON_VARIANTS.primary;
   return (
-    <motion.button
-      whileTap={{ scale: 0.975 }}
-      whileHover={{ y: -1 }}
-      transition={{ duration: 0.15 }}
-      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-55 disabled:pointer-events-none ${styles} ${className}`}
+    <MButton
+      size="sm"
+      radius={0}
+      leftSection={Icon ? <Icon size={16} stroke={2} /> : undefined}
+      className={className}
+      {...look}
       {...props}
     >
-      {Icon && <Icon size={16} strokeWidth={2.2} />}
       {children}
-    </motion.button>
+    </MButton>
   );
 }
 
 /* ---------- Empty state ---------- */
 export function EmptyState({ icon: Icon, title, hint, action }) {
   return (
-    <div className="text-center py-16 select-none">
+    <div className={classes.empty}>
       {Icon && (
-        <div className="mx-auto w-12 h-12 grid place-items-center rounded-full bg-ink/5 text-mute mb-4">
-          <Icon size={22} strokeWidth={1.8} />
+        <div className={classes.emptyIcon}>
+          <Icon size={22} stroke={1.8} />
         </div>
       )}
-      <p className="font-display text-lg text-ink font-medium">{title}</p>
-      {hint && <p className="text-sm text-mute mt-1">{hint}</p>}
-      {action && <div className="mt-5">{action}</div>}
+      <p className={classes.emptyTitle}>{title}</p>
+      {hint && <p className={classes.emptyHint}>{hint}</p>}
+      {action && <div className={classes.emptyAction}>{action}</div>}
     </div>
   );
 }
@@ -142,22 +161,39 @@ export function EmptyState({ icon: Icon, title, hint, action }) {
 /* ---------- Spinner ---------- */
 export function Spinner({ label = 'Working…' }) {
   return (
-    <div className="flex items-center justify-center py-20 text-mute">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-9 w-9 border-[2.5px] border-line border-t-seal mx-auto mb-3" />
-        <p className="text-sm">{label}</p>
-      </div>
+    <div className={classes.spinner} role="status">
+      <Loader size="sm" color="seal" type="oval" />
+      <span>{label}</span>
     </div>
   );
 }
 
-/* ---------- Table row reveal wrapper ---------- */
+/* ---------- Status badge ---------- */
+const STATUS_TONES = {
+  neutral: classes.statusNeutral,
+  success: classes.statusSuccess,
+  warning: classes.statusWarning,
+  danger: classes.statusDanger,
+  info: classes.statusInfo,
+  brand: classes.statusBrand,
+};
+
+export function StatusBadge({ tone = 'neutral', children }) {
+  return (
+    <span className={`${classes.status} ${STATUS_TONES[tone] || STATUS_TONES.neutral}`}>
+      {children}
+    </span>
+  );
+}
+
+/* ---------- Content reveal wrapper ---------- */
 export function Reveal({ children, delay = 0 }) {
+  const reduce = useReducedMotion();
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: reduce ? 0 : 0.35, delay: reduce ? 0 : delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>

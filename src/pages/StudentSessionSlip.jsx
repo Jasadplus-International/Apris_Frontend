@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowLeft, Printer } from 'lucide-react';
-import { Button, Spinner } from '../components/ui';
+import { motion, useReducedMotion } from 'motion/react';
+import {
+  IconArrowLeft as ArrowLeft, IconPrinter as Printer, IconFileAlert as FileWarning,
+} from '@tabler/icons-react';
+import { Button, Spinner, EmptyState } from '../components/ui';
 import { API, authFetch } from '../lib/api';
+import { useInstitution } from '../lib/useInstitution';
+import classes from './StudentSessionSlip.module.css';
 
 
 
@@ -11,6 +15,8 @@ export default function StudentSessionSlip({ studentId, sessionId, onBack }) {
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [sessionName, setSessionName] = useState(null);
+  const reduce = useReducedMotion();
 
   useEffect(() => {
     const fetchSlip = async () => {
@@ -20,9 +26,15 @@ export default function StudentSessionSlip({ studentId, sessionId, onBack }) {
         return;
       }
       try {
-        const response = await authFetch(`${API}/api/academic/transcript/${studentId}?session_id=${sessionId}`);
+        // query param — matric numbers contain slashes that break path segments
+        const response = await authFetch(`${API}/api/academic/transcript?student=${encodeURIComponent(studentId)}&session_id=${encodeURIComponent(sessionId)}`);
         if (!response.ok) throw new Error(await response.text());
         setData(await response.json());
+        // the sessions[].session value is the session UUID — resolve it to the human name for the header
+        authFetch(`${API}/api/results/sessions`)
+          .then((r) => (r.ok ? r.json() : []))
+          .then((rows) => setSessionName(rows.find((s) => String(s.id) === String(sessionId))?.name || null))
+          .catch(() => {});
       } catch (err) {
         setError(err.message);
       } finally {
@@ -30,16 +42,19 @@ export default function StudentSessionSlip({ studentId, sessionId, onBack }) {
       }
     };
     fetchSlip();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentId, sessionId]);
 
   if (isLoading) return <Spinner label="Generating sessional slip…" />;
 
   if (error) {
     return (
-      <div className="text-center p-10 doc-sheet rounded-xl max-w-xl mx-auto">
-        <p className="text-fail font-medium mb-5">{error}</p>
-        <Button variant="ghost" icon={ArrowLeft} onClick={onBack}>Back to transcript</Button>
+      <div className={`doc-sheet ${classes.errorSheet}`}>
+        <EmptyState
+          icon={FileWarning}
+          title="Sessional slip unavailable"
+          hint={error}
+          action={<Button variant="ghost" icon={ArrowLeft} onClick={onBack}>Back to transcript</Button>}
+        />
       </div>
     );
   }
@@ -47,63 +62,68 @@ export default function StudentSessionSlip({ studentId, sessionId, onBack }) {
   if (!data) return null;
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <button onClick={onBack} className="group inline-flex items-center gap-2 text-[13px] font-semibold text-mute hover:text-seal transition-colors print:hidden">
-        <ArrowLeft size={15} className="group-hover:-translate-x-0.5 transition-transform" /> Back to transcript
+    <div className={classes.wrap}>
+      <button type="button" onClick={onBack} className={`${classes.backBtn} jp-no-print`}>
+        <ArrowLeft size={15} className={classes.backIcon} /> Back to transcript
       </button>
 
-      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="bg-white p-12 rounded-sm shadow-lg border border-slate-300 text-slate-900 print:shadow-none print:border-none">
+      <motion.div
+        initial={reduce ? false : { opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reduce ? 0 : 0.4, ease: [0.22, 1, 0.36, 1] }}
+        className={classes.sheet}
+      >
         {/* Header */}
-        <div className="text-center border-b-2 border-slate-800 pb-6 mb-8">
-          <div className="font-mono text-[10px] tracking-[0.22em] uppercase text-mute mb-2">{inst.caps_name || 'ARPIS'} · ARPIS</div>
-          <h1 className="font-display text-[26px] font-semibold tracking-tight">Sessional Result Slip</h1>
+        <div className={classes.sheetHead}>
+          <div className={classes.instLine}>{inst.caps_name || 'ARPIS'} · ARPIS</div>
+          <h1 className={classes.sheetTitle}>Sessional Result Slip</h1>
         </div>
 
         {/* Profile */}
-        <div className="grid grid-cols-2 gap-4 mb-8 text-sm">
-          <div className="space-y-1">
-            <p><span className="font-semibold text-mute text-[12px]">Student</span> — {data.profile.name}</p>
-            <p><span className="font-semibold text-mute text-[12px]">Matric no</span> — <span className="font-mono">{data.profile.matric_no}</span></p>
+        <div className={classes.profileGrid}>
+          <div className={classes.profileCol}>
+            <p><span className={classes.metaLabel}>Student</span> — {data.profile.name}</p>
+            <p><span className={classes.metaLabel}>Matric no</span> — <span className={classes.mono}>{data.profile.matric_no}</span></p>
           </div>
-          <div className="space-y-1 text-right">
-            <p><span className="font-semibold text-mute text-[12px]">Department</span> — {data.profile.department}</p>
-            <p><span className="font-semibold text-mute text-[12px]">Session</span> — {data.sessions[0]?.session}</p>
+          <div className={`${classes.profileCol} ${classes.profileRight}`}>
+            <p><span className={classes.metaLabel}>Department</span> — {data.profile.department}</p>
+            <p><span className={classes.metaLabel}>Session</span> — {sessionName || data.sessions[0]?.session}</p>
           </div>
         </div>
 
         {/* Results table */}
-        <table className="w-full text-sm text-left border-collapse">
-          <thead className="bg-slate-50 border-y border-slate-300">
+        <table className={`ledger ${classes.slipTable}`}>
+          <thead>
             <tr>
-              <th className="p-2 font-semibold uppercase text-[11px] tracking-wider text-slate-600">Code</th>
-              <th className="p-2 font-semibold uppercase text-[11px] tracking-wider text-slate-600">Course title</th>
-              <th className="p-2 font-semibold uppercase text-[11px] tracking-wider text-slate-600 text-center">Unit</th>
-              <th className="p-2 font-semibold uppercase text-[11px] tracking-wider text-slate-600 text-center">Score</th>
-              <th className="p-2 font-semibold uppercase text-[11px] tracking-wider text-slate-600 text-center">Grade</th>
+              <th>Code</th>
+              <th>Course title</th>
+              <th className={classes.center}>Unit</th>
+              <th className={classes.center}>Score</th>
+              <th className={classes.center}>Grade</th>
             </tr>
           </thead>
           <tbody>
             {data.sessions[0]?.results.map((res, idx) => (
-              <tr key={idx} className="border-b border-slate-200">
-                <td className="p-2 font-mono">{res.course_code}</td>
-                <td className="p-2">{res.description}</td>
-                <td className="p-2 text-center">{res.units}</td>
-                <td className="p-2 text-center">{res.score}</td>
-                <td className="p-2 text-center font-bold">{res.grade}</td>
+              <tr key={idx}>
+                <td className={classes.courseCode}>{res.course_code}</td>
+                <td>{res.description}</td>
+                <td className={classes.center}>{res.units}</td>
+                <td className={classes.center}>{res.score}</td>
+                <td className={`${classes.center} ${classes.grade}`}>{res.grade}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
-            <tr className="font-bold bg-slate-50">
-              <td colSpan="2" className="p-2 text-right uppercase text-[11px] tracking-wider">Session GPA</td>
-              <td colSpan="3" className="p-2 text-center font-display text-lg">{data.sessions[0]?.gpa}</td>
+            <tr className={classes.totalsRow}>
+              <td colSpan="2" className={classes.footLabel}>Session GPA</td>
+              <td colSpan="3" className={`${classes.center} ${classes.gpa}`}>{data.sessions[0]?.gpa}</td>
             </tr>
           </tfoot>
         </table>
 
-        <div className="mt-10 flex items-center justify-between">
-          <p className="text-[11px] italic text-slate-400">This is an electronically generated document and does not require a signature.</p>
-          <Button variant="ghost" icon={Printer} onClick={() => window.print()} className="print:hidden">Print</Button>
+        <div className={classes.footRow}>
+          <p className={classes.footNote}>This is an electronically generated document and does not require a signature.</p>
+          <Button variant="ghost" icon={Printer} onClick={() => window.print()} className="jp-no-print">Print</Button>
         </div>
       </motion.div>
     </div>

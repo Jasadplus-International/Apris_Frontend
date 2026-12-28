@@ -1,0 +1,87 @@
+/* ---- teacher assignment cards -------------------------------------------- */
+.assignCard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--jp-space-5);
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface);
+  box-shadow: var(--jp-shadow-sm);
+  transition:
+    border-color var(--jp-dur) var(--jp-ease-standard),
+    box-shadow var(--jp-dur) var(--jp-ease-standard);
+}
+
+.assignCard:hover {
+  border-color: var(--jp-secondary);
+  box-shadow: var(--jp-shadow-md);
+}
+
+.assignHead {
+  min-width: 0;
+}
+
+.assignSubject {
+  font-family: var(--jp-font-display);
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--jp-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assignClass {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--jp-muted);
+}
+
+.statusBadge {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.marksRow {
+  font-size: 12.5px;
+  color: var(--jp-muted);
+}
+
+.entryButton {
+  align-self: flex-start;
+  margin-top: var(--jp-space-4);
+}
+
+/* ---- admin flow sheet ---------------------------------------------------- */
+.flowTitle {
+  margin: 0 0 var(--jp-space-2);
+  font-family: var(--jp-font-display);
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.flowList {
+  margin: 0;
+  padding-left: 1.15em;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--jp-muted);
+}
+
+.flowList b {
+  color: var(--jp-text);
+  font-weight: 600;
+}
+
+.footNote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--jp-space-6);
+  font-size: 11.5px;
+  color: var(--jp-muted);
+}

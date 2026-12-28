@@ -1,0 +1,113 @@
+.filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  max-width: 640px;
+  margin-bottom: var(--jp-space-5);
+}
+
+@media (min-width: 640px) {
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.banner {
+  max-width: 640px;
+}
+
+.actionsBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jp-space-3);
+  margin-bottom: var(--jp-space-4);
+}
+
+.markAllLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--jp-muted);
+}
+
+.markAllBtn {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--jp-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--jp-muted);
+  cursor: pointer;
+  transition: color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.markAllBtn:hover {
+  color: var(--jp-text);
+}
+
+.markAllBtn:focus-visible {
+  outline: 2px solid var(--jp-secondary);
+  outline-offset: 2px;
+  border-radius: var(--jp-radius-xs);
+}
+
+.tally {
+  font-size: 12px;
+  color: var(--jp-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet {
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface);
+  box-shadow: var(--jp-shadow-sm);
+  overflow: hidden;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.center {
+  text-align: center;
+}
+
+.mono {
+  font-family: var(--jp-font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--jp-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  font-weight: 500;
+  color: var(--jp-text);
+}
+
+.absentRow {
+  background: var(--jp-danger-soft);
+}
+
+.markBtn {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.markBtnActive {
+  box-shadow: none;
+}
+
+.statusText {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--jp-muted);
+  text-transform: capitalize;
+}
+
+.statusAbsent {
+  color: var(--jp-danger);
+}

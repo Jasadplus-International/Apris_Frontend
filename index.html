@@ -9,7 +9,16 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-192.png" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#1b3a6b" />
+    <meta name="theme-color" content="#ffffff" />
+    <!-- apply the saved colour scheme before paint (no light flash on reload) -->
+    <script>
+      try {
+        var scheme = localStorage.getItem('mantine-color-scheme-value');
+        if (scheme === 'dark' || scheme === 'light') {
+          document.documentElement.setAttribute('data-mantine-color-scheme', scheme);
+        }
+      } catch (e) { /* storage unavailable */ }
+    </script>
     <!-- Open Graph / social previews -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ARPIS by JasadPlus" />
@@ -28,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&family=Instrument+Serif:ital@1&display=swap"
       rel="stylesheet"
     />
   </head>

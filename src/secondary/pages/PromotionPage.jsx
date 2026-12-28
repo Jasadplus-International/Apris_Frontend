@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
-import { GraduationCap, Loader2, RefreshCw, ThumbsUp, Undo2, UserMinus } from 'lucide-react';
-import { PageHeader, Button, Spinner, EmptyState } from '../../components/ui';
+import {
+  Alert, Checkbox, Group, Select, SimpleGrid, Table, Text, TextInput,
+} from '@mantine/core';
+import {
+  IconSchool as GraduationCap, IconRefresh as RefreshCw, IconThumbUp as ThumbsUp,
+  IconArrowBackUp as Undo2, IconUserMinus as UserMinus,
+} from '@tabler/icons-react';
+import { PageHeader, Button, Spinner, EmptyState, Modal } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
-
-const RED = '#c8282c';
+import classes from './PromotionPage.module.css';
 
 const VERDICT_LABELS = {
   promoted: 'Promoted', promoted_on_trial: 'Promoted on trial',
@@ -26,6 +30,8 @@ export default function PromotionPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmChecked, setConfirmChecked] = useState(false);
 
   useEffect(() => {
     authFetch(`${API}/api/secondary/sessions`)
@@ -34,7 +40,12 @@ export default function PromotionPage() {
   }, []);
 
   const load = useCallback(async (sid) => {
-    if (!sid) { setPreview(null); return; }
+    if (!sid) {
+      setPreview(null);
+      const r = await authFetch(`${API}/api/secondary/sessions`);
+      if (r.ok) setSessions(await r.json());
+      return;
+    }
     setLoading(true);
     try {
       const r = await authFetch(`${API}/api/secondary/promotion/preview?session_id=${sid}`);
@@ -52,7 +63,7 @@ export default function PromotionPage() {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { load(sessionId); }, [sessionId, load]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(sessionId); }, [sessionId, load]);
 
   const counts = useMemo(() => {
     const c = { promote: 0, repeat: 0, graduate: 0 };
@@ -60,9 +71,16 @@ export default function PromotionPage() {
     return c;
   }, [preview, decisions]);
 
-  const apply = async () => {
-    if (busy || !preview) return;
-    if (!window.confirm(`Apply promotion for ${preview.students.length} students into ${toName}? This opens their new enrollments now.`)) return;
+  const sessionNameOk = /^\d{4}\/\d{4}$/.test(toName.trim());
+
+  const apply = () => {
+    if (busy || !preview || !sessionNameOk) return;
+    setConfirmChecked(false);
+    setConfirmOpen(true);
+  };
+
+  const doApply = async () => {
+    if (busy || !preview || !confirmChecked) return;
     setBusy(true); setBanner(null);
     try {
       const payload = {
@@ -78,12 +96,15 @@ export default function PromotionPage() {
       });
       const d = await r.json().catch(() => null);
       if (!r.ok) setBanner({ kind: 'err', text: d?.detail || 'Applying failed.' });
-      else setBanner({
-        kind: 'ok',
-        text: `${d.promoted} promoted, ${d.repeated} repeating, ${d.graduated} graduated into ${d.to_session}. Activate that session when school resumes.`,
-      });
-      setPreview(null);
-      load(''); // refresh sessions list
+      else {
+        setBanner({
+          kind: 'ok',
+          text: `${d.promoted} promoted, ${d.repeated} repeating, ${d.graduated} graduated into ${d.to_session}. Activate that session when school resumes.`,
+        });
+        setConfirmOpen(false);
+        setPreview(null);
+        load('');
+      }
     } finally { setBusy(false); }
   };
 
@@ -96,23 +117,37 @@ export default function PromotionPage() {
       />
 
       {banner && (
-        <div className="mb-5 rounded-xl border px-4 py-3 text-[13px]"
-          style={banner.kind === 'ok'
-            ? { borderColor: '#bfe3cd', background: '#edf9f1', color: '#17603c' }
-            : { borderColor: '#f5c6c4', background: '#fdecec', color: '#a4241e' }}>
+        <Alert
+          mb="md"
+          radius="md"
+          variant="light"
+          color={banner.kind === 'ok' ? 'green' : 'red'}
+          withCloseButton={false}
+        >
           {banner.text}
-        </div>
+        </Alert>
       )}
 
-      <div className="grid sm:grid-cols-2 gap-2.5 mb-5 max-w-2xl">
-        <select className="field" value={sessionId} onChange={(e) => setSessionId(e.target.value)}>
-          <option value="">Ending session…</option>
-          {sessions.map((s) => (
-            <option key={s.id} value={s.id}>{s.session_name}{s.is_active ? ' · active' : ''}</option>
-          ))}
-        </select>
-        <input className="field" placeholder="New session name (e.g. 2026/2027)" value={toName}
-          onChange={(e) => setToName(e.target.value)} />
+      <div className={classes.filters}>
+        <Select
+          value={sessionId}
+          onChange={(value) => setSessionId(value || '')}
+          data={[
+            { value: '', label: 'Ending session…' },
+            ...sessions.map((s) => ({
+              value: String(s.id),
+              label: `${s.session_name}${s.is_active ? ' · active' : ''}`,
+            })),
+          ]}
+          allowDeselect={false}
+          aria-label="Ending session"
+        />
+        <TextInput
+          placeholder="New session name (e.g. 2026/2027)"
+          value={toName}
+          onChange={(e) => setToName(e.target.value)}
+          aria-label="New session name"
+        />
       </div>
 
       {loading ? <Spinner label="Loading the school roll…" /> : !preview ? (
@@ -121,79 +156,127 @@ export default function PromotionPage() {
       ) : (
         <>
           {/* decision summary strip */}
-          <div className="grid grid-cols-3 gap-4 mb-5">
-            {[['Promoting', counts.promote, '#17603c'], ['Repeating', counts.repeat, '#8a6a10'],
-              ['Graduating', counts.graduate, RED]].map(([label, num, color]) => (
-              <div key={label} className="doc-sheet rounded-xl border border-line p-4 text-center">
-                <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-mute">{label}</div>
-                <div className="font-display text-[26px] font-bold mt-1" style={{ color }}>{num}</div>
+          <SimpleGrid cols={3} spacing="md" mb="md">
+            {[['Promoting', counts.promote, classes.statPromote], ['Repeating', counts.repeat, classes.statRepeat],
+              ['Graduating', counts.graduate, classes.statGraduate]].map(([label, num, tone]) => (
+              <div key={label} className={classes.statCard}>
+                <div className={classes.statLabel}>{label}</div>
+                <div className={`${classes.statValue} ${tone}`}>{num}</div>
               </div>
             ))}
+          </SimpleGrid>
+
+          <div className={classes.sheet}>
+            <Table.ScrollContainer minWidth={760}>
+              <Table verticalSpacing="xs" horizontalSpacing="md">
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Student</Table.Th>
+                    <Table.Th className={classes.nowrap}>Current class</Table.Th>
+                    <Table.Th className={classes.right}>Average</Table.Th>
+                    <Table.Th className={classes.nowrap}>Next class</Table.Th>
+                    <Table.Th className={classes.nowrap}>Engine verdict</Table.Th>
+                    <Table.Th>Decision</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {preview.students.map((s) => {
+                    const Icon = SUGGEST_ICONS[s.suggestion] || RefreshCw;
+                    const action = decisions[s.student_id] || s.suggestion;
+                    const isSS3 = String(s.class_level || '').toUpperCase() === 'SS3';
+                    return (
+                      <Table.Tr key={s.student_id}>
+                        <Table.Td>
+                          <div className={classes.studentName}>{s.name}</div>
+                          <div className={classes.admission}>{s.admission_number}</div>
+                        </Table.Td>
+                        <Table.Td className={classes.nowrap}>{s.class}</Table.Td>
+                        <Table.Td className={classes.average}>
+                          {s.average != null ? `${s.average}%` : '-'}
+                        </Table.Td>
+                        <Table.Td className={classes.nowrap}>
+                          {s.suggested_class_level
+                            ? `${s.suggested_class_level}${s.suggested_class_arm || ''}`
+                            : 'Graduate'}
+                        </Table.Td>
+                        <Table.Td className={classes.nowrap}>
+                          {s.verdict ? (
+                            <span className={classes.verdict}>{VERDICT_LABELS[s.verdict] || s.verdict}</span>
+                          ) : (
+                            <span className={classes.suggest}>
+                              <Icon size={12} /> suggest {s.suggestion}
+                            </span>
+                          )}
+                        </Table.Td>
+                        <Table.Td>
+                          <Select
+                            className={classes.decisionSelect}
+                            value={action}
+                            onChange={(value) => { if (value) setDecisions({ ...decisions, [s.student_id]: value }); }}
+                            data={isSS3 ? [
+                              { value: 'graduate', label: 'Graduate (leaves the school)' },
+                              { value: 'repeat', label: 'Repeat SS3' },
+                            ] : [
+                              { value: 'promote', label: `Promote to ${s.suggested_class_level || 'next class'}${s.suggested_class_arm || ''}` },
+                              { value: 'repeat', label: 'Repeat the same class' },
+                            ]}
+                            allowDeselect={false}
+                            aria-label={`Decision for ${s.name}`}
+                          />
+                        </Table.Td>
+                      </Table.Tr>
+                    );
+                  })}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
           </div>
 
-          <div className="doc-sheet rounded-xl border border-line overflow-hidden overflow-x-auto mb-5">
-            <table className="w-full text-[13px]">
-              <thead>
-                <tr className="text-left text-[10.5px] font-mono uppercase tracking-[0.08em] text-mute border-b border-line bg-[#fafbfd]">
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Current class</th>
-                  <th className="px-4 py-3 text-right">Average</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Engine verdict</th>
-                  <th className="px-4 py-3">Decision</th>
-                </tr>
-              </thead>
-              <tbody>
-                {preview.students.map((s, i) => {
-                  const Icon = SUGGEST_ICONS[s.suggestion] || RefreshCw;
-                  const action = decisions[s.student_id] || s.suggestion;
-                  return (
-                    <motion.tr key={s.student_id}
-                      initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.25, delay: Math.min(i * 0.02, 0.4) }}
-                      className="border-b border-line/70 last:border-0">
-                      <td className="px-4 py-2.5">
-                        <div className="font-medium text-ink whitespace-nowrap">{s.name}</div>
-                        <div className="font-mono text-[11px] text-mute">{s.admission_number}</div>
-                      </td>
-                      <td className="px-4 py-2.5 whitespace-nowrap">{s.class}</td>
-                      <td className="px-4 py-2.5 text-right font-mono tabular-nums">
-                        {s.average != null ? `${s.average}%` : '-'}
-                      </td>
-                      <td className="px-4 py-2.5 whitespace-nowrap">
-                        {s.verdict ? (
-                          <span className="text-[11px]">{VERDICT_LABELS[s.verdict] || s.verdict}</span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-mute">
-                            <Icon size={12} /> suggest {s.suggestion}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <select className="field text-[12px] py-1.5 w-[120px]"
-                          value={action} onChange={(e) => setDecisions({ ...decisions, [s.student_id]: e.target.value })}>
-                          <option value="promote">Promote</option>
-                          <option value="repeat">Repeat</option>
-                          <option value="graduate">Graduate</option>
-                        </select>
-                      </td>
-                    </motion.tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Button icon={GraduationCap} onClick={apply} disabled={busy || !toName.trim()}>
-              {busy ? <Loader2 size={16} className="animate-spin" /> : null}
+          <div className={classes.footerBar}>
+            <Button icon={GraduationCap} onClick={apply} disabled={busy || !sessionNameOk} loading={busy}>
               Apply promotion into {toName || 'the new session'}
             </Button>
-            <p className="text-[11.5px] text-mute">
-              Promotions open enrollments in {toName || 'the new session'} immediately - activate it when school resumes.
-            </p>
+            <Text className={classes.footerHint}>
+              {sessionNameOk
+                ? `Promotions open enrollments in ${toName} immediately — activate it when school resumes.`
+                : 'Type the new session as 2026/2027 before applying.'}
+            </Text>
           </div>
         </>
       )}
+
+      <Modal
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title="Confirm promotion"
+      >
+        <div className={classes.confirmBody}>
+          <Text size="sm">
+            Moving <b>{preview?.students.length || 0} students</b> from{' '}
+            <b>{preview?.from_session?.session_name || 'this session'}</b> into <b>{toName}</b>.
+          </Text>
+          <Text size="sm" c="dimmed">
+            {counts.promote} promoting · {counts.repeat} repeating · {counts.graduate} graduating.
+            New enrollments are opened immediately; the target session stays inactive until you
+            activate it.
+          </Text>
+          <Alert color="yellow" variant="light" radius="md">
+            Only SS3 students can graduate. This action changes the registry for every student in
+            one transaction; check the decision column before continuing.
+          </Alert>
+          <Checkbox
+            checked={confirmChecked}
+            onChange={(e) => setConfirmChecked(e.currentTarget.checked)}
+            label={`I have checked all ${preview?.students.length || 0} decisions`}
+          />
+          <Group justify="flex-end" gap="sm">
+            <Button variant="ghost" onClick={() => setConfirmOpen(false)}>Cancel</Button>
+            <Button icon={GraduationCap} onClick={doApply} disabled={!confirmChecked || busy} loading={busy}>
+              Apply promotion
+            </Button>
+          </Group>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -1,27 +1,37 @@
 import { useCallback, useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { CheckCircle2, XCircle, Loader2, CalendarCheck } from 'lucide-react';
+import {
+  Alert, Button as MButton, Group, Select, Table, Text, TextInput,
+} from '@mantine/core';
+import {
+  IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconCalendarCheck as CalendarCheck,
+  IconDownload as Download,
+} from '@tabler/icons-react';
 import { PageHeader, Button, Spinner, EmptyState } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
-
-const RED = '#c8282c';
-const GREEN = '#17603c';
+import styles from './AttendancePage.module.css';
 
 /**
  * Daily attendance register — the form teacher marks one class for one
  * school day; report-card attendance totals come from this register.
  */
+function localDay() {
+  const d = new Date();
+  // ISO toISOString() is UTC: between 00:00 and 01:00 in Nigeria it would
+  // default to yesterday. Shift by the local offset first.
+  const shifted = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return shifted.toISOString().slice(0, 10);
+}
+
 export default function AttendancePage({ myRole }) {
   const isAdmin = myRole === 'SchoolAdmin';
   const [classes, setClasses] = useState([]);
   const [classId, setClassId] = useState('');
-  const [day, setDay] = useState(new Date().toISOString().slice(0, 10));
+  const [day, setDay] = useState(localDay);
   const [grid, setGrid] = useState(null);
   const [statuses, setStatuses] = useState({});
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState(null);
-  const [isFormTeacher] = useState(true);
 
   useEffect(() => {
     let alive = true;
@@ -45,9 +55,12 @@ export default function AttendancePage({ myRole }) {
     } finally { setLoading(false); }
   }, [classId, day]);
 
-  useEffect(() => { load(); }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [load]);
 
-  const canMark = isAdmin || isFormTeacher;
+  const canMark = isAdmin || myRole === 'Teacher';
+  const attendanceClasses = myRole === 'Teacher'
+    ? classes.filter((c) => c.is_form_teacher)
+    : classes;
   const setAll = (status) => {
     if (!grid) return;
     setStatuses(Object.fromEntries(grid.students.map((s) => [s.student_id, status])));
@@ -55,6 +68,9 @@ export default function AttendancePage({ myRole }) {
 
   const save = async () => {
     if (!grid || busy) return;
+    const unmarked = grid.students.filter((s) => !statuses[s.student_id]).length;
+    if (unmarked && !window.confirm(
+      `${unmarked} student${unmarked === 1 ? ' is' : 's are'} not marked. Save anyway? Unmarked students are left out of the register for this day.`)) return;
     setBusy(true); setBanner(null);
     try {
       const marks = grid.students
@@ -70,14 +86,46 @@ export default function AttendancePage({ myRole }) {
     } finally { setBusy(false); }
   };
 
-  const Btn = ({ sid, value, icon: Icon, color, label }) => (
-    <button onClick={() => setStatuses((p) => ({ ...p, [sid]: value }))}
-      className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[12px] font-semibold border transition-colors ${
-        statuses[sid] === value ? 'text-white' : 'bg-white text-mute border-line hover:text-ink'}`}
-      style={statuses[sid] === value ? { background: color, borderColor: color } : null}>
-      <Icon size={12} /> {label}
-    </button>
-  );
+  const exportDay = async () => {
+    if (!classId || !day) return;
+    try {
+      const r = await authFetch(
+        `${API}/api/secondary/exports/attendance.csv?day=${encodeURIComponent(day)}&class_id=${encodeURIComponent(classId)}`);
+      if (!r.ok) {
+        const d = await r.json().catch(() => null);
+        setBanner({ kind: 'err', text: d?.detail || 'The register could not be exported.' });
+        return;
+      }
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a');
+      a.href = url; a.download = `attendance-${day}.csv`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setBanner({ kind: 'ok', text: 'Attendance exported for Excel.' });
+    } catch {
+      setBanner({ kind: 'err', text: 'Could not reach the server.' });
+    }
+  };
+
+  const Btn = ({ sid, value, icon: Icon, color, label }) => {
+    const active = statuses[sid] === value;
+    return (
+      <MButton
+        size="compact-sm"
+        radius="md"
+        variant={active ? 'filled' : 'default'}
+        color={active ? color : 'gray'}
+        className={`${styles.markBtn} ${active ? styles.markBtnActive : ''}`}
+        leftSection={<Icon size={12} />}
+        onClick={() => setStatuses((p) => ({ ...p, [sid]: value }))}
+      >
+        {label}
+      </MButton>
+    );
+  };
+
+  const presentCount = Object.values(statuses).filter((v) => v === 'present').length;
+  const absentCount = Object.values(statuses).filter((v) => v === 'absent').length;
+  const today = localDay();
 
   return (
     <div>
@@ -87,22 +135,38 @@ export default function AttendancePage({ myRole }) {
         subtitle="Mark one class for one school day. The report card pulls its present/absent totals from this register."
       />
 
-      <div className="grid sm:grid-cols-2 gap-2.5 mb-5 max-w-2xl">
-        <select className="field" value={classId} onChange={(e) => setClassId(e.target.value)}>
-          <option value="">Class arm…</option>
-          {classes.map((c) => <option key={c.id} value={c.id}>{c.display_name} · {c.students} students</option>)}
-        </select>
-        <input type="date" className="field" value={day} max={new Date().toISOString().slice(0, 10)}
-          onChange={(e) => setDay(e.target.value)} />
+      <div className={styles.filters}>
+        <Select
+          value={classId}
+          onChange={(value) => setClassId(value || '')}
+          placeholder="Class arm…"
+          data={[
+            { value: '', label: 'Class arm…' },
+            ...attendanceClasses.map((c) => ({ value: String(c.id), label: `${c.display_name} · ${c.students} students` })),
+          ]}
+          aria-label="Class arm"
+          allowDeselect={false}
+        />
+        <TextInput
+          type="date"
+          value={day}
+          max={today}
+          onChange={(e) => setDay(e.target.value)}
+          aria-label="School day"
+        />
       </div>
 
       {banner && (
-        <div className="mb-5 rounded-xl border px-4 py-3 text-[13px]"
-          style={banner.kind === 'ok'
-            ? { borderColor: '#bfe3cd', background: '#edf9f1', color: GREEN }
-            : { borderColor: '#f5c6c4', background: '#fdecec', color: '#a4241e' }}>
+        <Alert
+          mb="md"
+          radius="md"
+          variant="light"
+          color={banner.kind === 'ok' ? 'green' : 'red'}
+          withCloseButton={false}
+          className={styles.banner}
+        >
           {banner.text}
-        </div>
+        </Alert>
       )}
 
       {!classId ? (
@@ -112,52 +176,57 @@ export default function AttendancePage({ myRole }) {
         <EmptyState icon={CalendarCheck} title="No students to mark" hint="Enrol students first - the register follows the registry." />
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3 mb-4">
-            <span className="text-[12px] font-semibold text-mute">Mark all:</span>
-            <button onClick={() => setAll('present')} className="text-[12px] font-semibold text-mute hover:text-ink">Present</button>
-            <button onClick={() => setAll('absent')} className="text-[12px] font-semibold text-mute hover:text-ink">Absent</button>
-            <span className="text-[12px] text-mute ml-auto">
-              {Object.values(statuses).filter((v) => v === 'present').length} present · {Object.values(statuses).filter((v) => v === 'absent').length} absent
-            </span>
+          <div className={styles.actionsBar}>
+            <span className={styles.markAllLabel}>Mark all:</span>
+            <button type="button" onClick={() => setAll('present')} className={styles.markAllBtn}>Present</button>
+            <button type="button" onClick={() => setAll('absent')} className={styles.markAllBtn}>Absent</button>
+            <Text className={styles.tally} ml="auto">
+              {presentCount} present · {absentCount} absent
+            </Text>
+            <Button variant="ghost" icon={Download} onClick={exportDay}>
+              Export day
+            </Button>
             {canMark && (
-              <Button onClick={save} disabled={busy}>
-                {busy ? <Loader2 size={16} className="animate-spin" /> : <CalendarCheck size={16} />} Save register
+              <Button onClick={save} disabled={busy} loading={busy} icon={CalendarCheck}>
+                Save register
               </Button>
             )}
           </div>
-          <div className="doc-sheet rounded-xl border border-line overflow-hidden overflow-x-auto">
-            <table className="w-full text-[13px]">
-              <thead>
-                <tr className="text-left text-[10.5px] font-mono uppercase tracking-[0.08em] text-mute border-b border-line bg-[#fafbfd]">
-                  <th className="px-4 py-3 whitespace-nowrap">Admission №</th>
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {grid.students.map((s, i) => (
-                  <motion.tr key={s.student_id}
-                    initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.22, delay: Math.min(i * 0.02, 0.4) }}
-                    className={`border-b border-line/70 last:border-0 ${(statuses[s.student_id] === 'absent') ? 'bg-[#fdf3f3]' : ''}`}>
-                    <td className="px-4 py-2.5 font-mono text-[12px] whitespace-nowrap">{s.admission_number}</td>
-                    <td className="px-4 py-2.5 font-medium text-ink">{s.name}</td>
-                    <td className="px-4 py-2 text-center whitespace-nowrap">
-                      {canMark ? (
-                        <span className="inline-flex gap-1.5">
-                          <Btn sid={s.student_id} value="present" icon={CheckCircle2} color={GREEN} label="Present" />
-                          <Btn sid={s.student_id} value="absent" icon={XCircle} color={RED} label="Absent" />
-                        </span>
-                      ) : (
-                        <span className={`text-[12px] font-semibold ${statuses[s.student_id] === 'absent' ? 'text-[#a4241e]' : ''}`}>
-                          {statuses[s.student_id] || '—'}
-                        </span>
-                      )}
-                    </td>
-                  </motion.tr>
-                ))}
-              </tbody>
-            </table>
+          <div className={styles.sheet}>
+            <Table.ScrollContainer minWidth={520}>
+              <Table verticalSpacing="xs" horizontalSpacing="md">
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th className={styles.nowrap}>Admission №</Table.Th>
+                    <Table.Th>Student</Table.Th>
+                    <Table.Th className={styles.center}>Status</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {grid.students.map((s) => (
+                    <Table.Tr
+                      key={s.student_id}
+                      className={statuses[s.student_id] === 'absent' ? styles.absentRow : undefined}
+                    >
+                      <Table.Td className={styles.mono}>{s.admission_number}</Table.Td>
+                      <Table.Td className={styles.name}>{s.name}</Table.Td>
+                      <Table.Td className={styles.center}>
+                        {canMark ? (
+                          <Group gap={6} justify="center" wrap="nowrap">
+                            <Btn sid={s.student_id} value="present" icon={CheckCircle2} color="green" label="Present" />
+                            <Btn sid={s.student_id} value="absent" icon={XCircle} color="red" label="Absent" />
+                          </Group>
+                        ) : (
+                          <span className={`${styles.statusText} ${statuses[s.student_id] === 'absent' ? styles.statusAbsent : ''}`}>
+                            {statuses[s.student_id] || '—'}
+                          </span>
+                        )}
+                      </Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
           </div>
         </>
       )}

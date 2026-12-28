@@ -1,14 +1,44 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Lock, User, ArrowLeft, Loader2, GraduationCap, School } from 'lucide-react';
+import { Button, PasswordInput, TextInput } from '@mantine/core';
+import {
+  IconArrowLeft as ArrowLeft,
+  IconArrowRight as ArrowRight,
+  IconKey as KeyRound,
+  IconLock as Lock,
+  IconSchool as School,
+  IconShieldCheck as ShieldCheck,
+  IconUser as User,
+} from '@tabler/icons-react';
 import { API, APIReady, authFetch } from '../lib/api';
 import { refreshInstitution } from '../lib/useInstitution';
+import { touchSession } from '../lib/session';
 import jpLogoWhite from '../assets/jasadplus_logo_white.png';
+import classes from './SignIn.module.css';
 
-const RED = '#c8282c';
-const RED_DEEP = '#8f1f22';
-const BLUE_DEEP = '#1b3a6b';
-const BLUE = '#2c5697';
+/* Accent buttons: Mantine reads its colours from button CSS variables, so the
+   page's accent token drives filled buttons in both themes. */
+const accentButton = {
+  root: {
+    '--button-bg': 'var(--action)',
+    '--button-hover': 'var(--action-hover)',
+    '--button-color': 'var(--inverse-text)',
+    height: '50px',
+    borderRadius: 0,
+    fontWeight: 600,
+    fontSize: '15px',
+  },
+};
+
+const codeInput = {
+  input: {
+    fontFamily: 'var(--font)',
+    fontSize: '16px',
+    letterSpacing: '0.4em',
+    textAlign: 'center',
+  },
+};
+
+const fieldClassNames = { label: classes.inputLabel, input: classes.input };
 
 export default function SignIn({ onSignedIn, onBack, onRegister, product = 'university' }) {
   const secondary = product === 'secondary';
@@ -19,13 +49,48 @@ export default function SignIn({ onSignedIn, onBack, onRegister, product = 'univ
   const [busy, setBusy] = useState(false);
   const [mfa, setMfa] = useState(null); // challenge after password, when MFA is on
   const [code, setCode] = useState('');
+  // forgot-password panel (university flow only — school accounts have no
+  // email on record and keep the "ask your school administrator" line)
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotName, setForgotName] = useState('');
+  const [forgotBusy, setForgotBusy] = useState(false);
+  const [forgotMsg, setForgotMsg] = useState('');
+  const [forgotErr, setForgotErr] = useState('');
+
+  const submitForgot = async (e) => {
+    e.preventDefault();
+    if (!forgotName.trim() || forgotBusy) return;
+    setForgotBusy(true); setForgotMsg(''); setForgotErr('');
+    try {
+      await APIReady;
+      const r = await authFetch(`${API}/api/auth/request-reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: forgotName.trim() }),
+      });
+      const data = await r.json().catch(() => null);
+      // the backend's intentionally generic reply comes back verbatim — it
+      // deliberately says nothing about whether that account exists
+      if (typeof data?.message === 'string' && data.message) {
+        setForgotMsg(data.message);
+        setForgotName('');
+        return;
+      }
+      setForgotErr('We can’t reach the school server right now. Please try again.');
+    } catch {
+      setForgotErr('We can’t reach the school server right now. Please try again.');
+    } finally {
+      setForgotBusy(false);
+    }
+  };
 
   const finish = async (data) => {
     try {
       localStorage.setItem('arpis_token', data.access_token);
       localStorage.setItem('arpis_role', data.role || '');
       localStorage.setItem('arpis_product', product);
-    } catch {}
+    } catch { /* storage unavailable */ }
+    touchSession(); // start the shared-computer idle clock at sign-in
     await refreshInstitution();
     onSignedIn(data);
   };
@@ -40,7 +105,7 @@ export default function SignIn({ onSignedIn, onBack, onRegister, product = 'univ
       await APIReady;
       if (secondary) {
         // school-code sign-in: students use their admission number, staff their
-        // username — resolved inside their school's own database.
+        // username — resolved inside their own school's own database.
         const r = await authFetch(`${API}/api/auth/secondary/school-login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -75,7 +140,7 @@ export default function SignIn({ onSignedIn, onBack, onRegister, product = 'univ
       }
       await finish(data);
     } catch {
-      setError('Could not reach the server. Is the backend running?');
+      setError('We can’t reach the school server right now. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -102,170 +167,235 @@ export default function SignIn({ onSignedIn, onBack, onRegister, product = 'univ
   };
 
   return (
-    <div className="min-h-screen font-sans relative overflow-hidden" style={{ background: secondary
-      ? `linear-gradient(150deg, ${RED_DEEP} 0%, ${RED} 72%, #e06064 125%)`
-      : `linear-gradient(150deg, ${BLUE_DEEP} 0%, ${BLUE} 82%, #3e7cc4 130%)` }}>
-      {/* ledger grid backdrop */}
-      <div
-        aria-hidden
-        className="absolute inset-0 opacity-[0.06]"
-        style={{ backgroundImage: 'linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)', backgroundSize: '44px 44px' }}
-      />
+    <div className={classes.page}>
+      <div className={classes.split}>
+        <aside className={classes.brandPanel}>
+          <div className={classes.brandTop}>
+            <button type="button" onClick={onBack} className={classes.back}>
+              <ArrowLeft size={14} stroke={1.9} aria-hidden="true" />
+              {secondary ? 'ARPIS Secondary home' : 'Back to home'}
+            </button>
+            <img
+              src={jpLogoWhite}
+              alt="JasadPlus Services International"
+              className={classes.logo}
+            />
+          </div>
 
-      <div className="relative max-w-md mx-auto px-6 min-h-screen flex flex-col">
-        {/* top */}
-        <div className="pt-16 pb-10">
-          <button onClick={onBack} className="inline-flex items-center gap-1.5 text-white/60 hover:text-white text-[13px] transition-colors">
-            <ArrowLeft size={14} /> {secondary ? 'ARPIS Secondary home' : 'Back to home'}
-          </button>
-          <motion.img
-            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-            src={jpLogoWhite} alt="JasadPlus Services International" className="mt-8 h-12 object-contain"
-          />
-        </div>
-
-        {/* card */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.08 }}
-          className="doc-sheet rounded-2xl p-8"
-        >
-          <div className="flex items-center gap-3 pb-5 border-b border-line">
-            <div className="w-10 h-10 rounded-xl grid place-items-center shrink-0" style={{ background: secondary ? RED : BLUE }}>
+          <div className={classes.brandCopy}>
+            <p className={classes.eyebrow}>{secondary ? 'ARPIS Secondary' : 'ARPIS University'}</p>
+            <h1 className={classes.brandTitle}>
+              Welcome back.<br />{' '}
+              <em>{secondary ? 'Your school office, in one console.' : 'The registry, in one console.'}</em>
+            </h1>
+            <p className={classes.brandLede}>
               {secondary
-                ? <School size={19} className="text-white" strokeWidth={2} />
-                : <GraduationCap size={19} className="text-white" strokeWidth={2} />}
+                ? 'Termly results, class positions and printable report cards — for teachers, exam officers and school administrators.'
+                : 'Enter results, generate broadsheets and print official sheets for your institution — from one secure console.'}
+            </p>
+          </div>
+
+          <p className={classes.brandTrust}>
+            <ShieldCheck size={15} stroke={1.8} aria-hidden="true" />
+            ValuePlus services guaranteed
+          </p>
+        </aside>
+
+        <main className={classes.formPanel}>
+          <div className={classes.formShell}>
+            <div className={classes.card}>
+              <div className={classes.cardHead}>
+                <div className={classes.headIcon}>
+                  <School size={19} stroke={2} aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className={classes.cardTitle}>
+                    {secondary ? 'Sign in to your school' : 'Sign in'}
+                  </h2>
+                  <p className={classes.cardSub}>
+                    {secondary ? 'ARPIS Secondary · your school code first' : 'Enter your institution account'}
+                  </p>
+                </div>
+              </div>
+
+              {mfa ? (
+                <form onSubmit={submitMfa} className={classes.form}>
+                  <p className={classes.hint}>
+                    Two-factor sign-in — open your authenticator app and enter the
+                    6-digit code for <span className={classes.monoStrong}>{username.trim()}</span>.
+                  </p>
+                  <TextInput
+                    autoFocus
+                    size="md"
+                    label="Authenticator code"
+                    inputMode="numeric"
+                    placeholder="______"
+                    maxLength={6}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, ''))}
+                    styles={codeInput}
+                    classNames={fieldClassNames}
+                  />
+                  {error && (
+                    <div className={classes.errorBox} role="alert">
+                      {error}
+                    </div>
+                  )}
+                  <Button
+                    type="submit"
+                    fullWidth
+                    size="md"
+                    disabled={busy || code.length !== 6}
+                    loading={busy}
+                    leftSection={<Lock size={15} />}
+                    styles={accentButton}
+                  >
+                    {busy ? 'Checking…' : 'Verify code'}
+                  </Button>
+                </form>
+              ) : (
+                <form onSubmit={submit} className={classes.form}>
+                  {secondary && (
+                    <TextInput
+                      autoFocus
+                      size="md"
+                      label="School code"
+                      leftSection={<School size={16} stroke={1.9} />}
+                      placeholder="e.g. corona-secondary"
+                      value={schoolCode}
+                      // school codes are generated lowercase; accept a typed or
+                      // pasted code without making the user mind the case
+                      onChange={(e) => setSchoolCode(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      classNames={fieldClassNames}
+                    />
+                  )}
+                  <TextInput
+                    autoFocus={!secondary}
+                    size="md"
+                    label={secondary ? 'Username or admission number' : 'Username'}
+                    leftSection={<User size={16} stroke={1.9} />}
+                    placeholder={secondary ? 'e.g. CRS/2026/0001' : 'e.g. registry_admin'}
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    autoComplete="username"
+                    classNames={fieldClassNames}
+                  />
+                  <PasswordInput
+                    size="md"
+                    label="Password"
+                    leftSection={<Lock size={16} stroke={1.9} />}
+                    placeholder="Your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
+                    classNames={fieldClassNames}
+                  />
+
+                  {error && (
+                    <div className={classes.errorBox} role="alert">
+                      {error}
+                    </div>
+                  )}
+
+                  <Button
+                    type="submit"
+                    fullWidth
+                    size="md"
+                    disabled={busy || !username.trim() || !password || (secondary && !schoolCode.trim())}
+                    loading={busy}
+                    leftSection={<Lock size={15} />}
+                    styles={accentButton}
+                  >
+                    {busy ? 'Signing in…' : 'Sign in'}
+                  </Button>
+                </form>
+              )}
+
+              <p className={classes.footnote}>
+                {secondary
+                  ? 'Students sign in with their admission number and school code. If you have forgotten your password, ask your school administrator.'
+                  : (
+                    <>
+                      Your account is issued by your institution’s registry.{' '}
+                      <button
+                        type="button"
+                        onClick={() => { setForgotOpen(true); setForgotMsg(''); setForgotErr(''); }}
+                        className={classes.footnoteLink}
+                      >
+                        Forgot password?
+                      </button>
+                    </>
+                  )}
+              </p>
+
+              {forgotOpen && !secondary && (
+                <form onSubmit={submitForgot} className={classes.forgotPanel}>
+                  <TextInput
+                    autoFocus
+                    size="md"
+                    label="Username"
+                    leftSection={<User size={16} stroke={1.9} />}
+                    placeholder="e.g. registry_admin"
+                    value={forgotName}
+                    onChange={(e) => setForgotName(e.target.value)}
+                    autoComplete="username"
+                    classNames={fieldClassNames}
+                  />
+                  <Button
+                    type="submit"
+                    fullWidth
+                    size="md"
+                    disabled={forgotBusy || !forgotName.trim()}
+                    loading={forgotBusy}
+                    leftSection={<KeyRound size={14} stroke={2} />}
+                    styles={accentButton}
+                  >
+                    {forgotBusy ? 'Sending…' : 'Send reset link'}
+                  </Button>
+                  {forgotMsg && (
+                    <div className={classes.successBox} role="status">
+                      {forgotMsg}
+                    </div>
+                  )}
+                  {forgotErr && (
+                    <div className={classes.errorBox} role="alert">
+                      {forgotErr}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setForgotOpen(false)}
+                    className={classes.forgotBack}
+                  >
+                    Back to sign in
+                  </button>
+                </form>
+              )}
             </div>
-            <div>
-              <h1 className="font-display text-xl font-semibold text-ink tracking-tight">
-                {secondary ? 'Sign in to your school' : 'Sign in'}
-              </h1>
-              <p className="text-[12px] text-mute mt-0.5">
-                {secondary ? 'ARPIS Secondary · your school code first' : 'Enter your institution account'}
+
+            {!secondary && (
+              <button
+                type="button"
+                onClick={onRegister}
+                className={classes.registerLink}
+              >
+                New institution?{' '}
+                <span className={classes.registerAccent}>
+                  Register your university <ArrowRight size={13} stroke={2} aria-hidden="true" />
+                </span>
+              </button>
+            )}
+
+            <div className={classes.footer}>
+              <p className={classes.footerText}>
+                A service of JasadPlus Services International
               </p>
             </div>
           </div>
-
-          {mfa ? (
-            <form onSubmit={submitMfa} className="pt-6 space-y-4">
-              <p className="text-[13px] text-mute">
-                Two-factor sign-in — open your authenticator app and enter the
-                6-digit code for <span className="font-mono text-ink">{username.trim()}</span>.
-              </p>
-              <div>
-                <label className="block text-[12px] font-semibold text-mute mb-1.5">Authenticator code</label>
-                <input
-                  autoFocus
-                  className="field font-mono text-[16px] tracking-[0.4em] text-center"
-                  inputMode="numeric"
-                  placeholder="______"
-                  maxLength={6}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, ''))}
-                />
-              </div>
-              {error && (
-                <div className="text-[12.5px] rounded-lg px-3 py-2.5" style={{ background: '#fdecec', color: '#a4241e', border: '1px solid #f5c6c4' }}>
-                  {error}
-                </div>
-              )}
-              <button
-                type="submit"
-                disabled={busy || code.length !== 6}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl text-white font-semibold px-6 py-3.5 text-[14.5px] transition-opacity hover:opacity-90 disabled:opacity-45 shadow-lg"
-                style={{ background: RED }}
-              >
-                {busy ? <Loader2 size={17} className="animate-spin" /> : <Lock size={15} />}
-                {busy ? 'Checking…' : 'Verify code'}
-              </button>
-            </form>
-          ) : (
-          <form onSubmit={submit} className="pt-6 space-y-4">
-            {secondary && (
-              <div>
-                <label className="block text-[12px] font-semibold text-mute mb-1.5">School code</label>
-                <div className="relative">
-                  <School size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-                  <input
-                    autoFocus
-                    className="field icon"
-                    placeholder="From your approval email, e.g. corona-secondary"
-                    value={schoolCode}
-                    onChange={(e) => setSchoolCode(e.target.value.replace(/[^a-z0-9-]/gi, ''))}
-                  />
-                </div>
-              </div>
-            )}
-            <div>
-              <label className="block text-[12px] font-semibold text-mute mb-1.5">
-                {secondary ? 'Username or admission number' : 'Username'}
-              </label>
-              <div className="relative">
-                <User size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-                <input
-                  autoFocus={!secondary}
-                  className="field icon"
-                  placeholder={secondary ? 'e.g. CRS/2026/0001' : 'e.g. registry_admin'}
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  autoComplete="username"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-mute mb-1.5">Password</label>
-              <div className="relative">
-                <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-                <input
-                  type="password"
-                  className="field icon"
-                  placeholder="Your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
-                />
-              </div>
-            </div>
-
-            {error && (
-              <div className="text-[12.5px] rounded-lg px-3 py-2.5" style={{ background: '#fdecec', color: '#a4241e', border: '1px solid #f5c6c4' }}>
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={busy || !username.trim() || !password || (secondary && !schoolCode.trim())}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl text-white font-semibold px-6 py-3.5 text-[14.5px] transition-opacity hover:opacity-90 disabled:opacity-45 shadow-lg"
-              style={{ background: RED }}
-            >
-              {busy ? <Loader2 size={17} className="animate-spin" /> : <Lock size={15} />}
-              {busy ? 'Signing in…' : 'Sign in'}
-            </button>
-          </form>
-          )}
-
-          <p className="mt-6 text-[11px] text-mute leading-relaxed">
-            {secondary
-              ? 'Students sign in with their admission number and school code. If you have forgotten your password, ask your school administrator.'
-              : 'Your account is issued by your institution’s registry. If you have forgotten your password, contact your institution’s administrator.'}
-          </p>
-        </motion.div>
-
-        {/* Public self-service onboarding */}
-        {!secondary && (
-          <button
-            onClick={onRegister}
-            className="mt-5 w-full text-center text-[13px] text-white/60 hover:text-white transition-colors"
-          >
-            New institution? <span className="underline decoration-2" style={{ textDecorationColor: RED }}>Register your university</span>
-          </button>
-        )}
-
-        <div className="mt-auto py-8 text-center">
-          <p className="text-[10.5px] font-mono tracking-[0.2em] uppercase text-white/40">
-            A service of JasadPlus Services International
-          </p>
-        </div>
+        </main>
       </div>
     </div>
   );

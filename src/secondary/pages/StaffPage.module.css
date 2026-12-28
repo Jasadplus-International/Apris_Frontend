@@ -1,0 +1,363 @@
+.addRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--jp-space-4);
+}
+
+.sheet {
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface);
+  box-shadow: var(--jp-shadow-sm);
+  overflow: hidden;
+}
+
+/* ---- photo --------------------------------------------------------------- */
+.photo {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-surface-3);
+}
+
+.photoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoInitials {
+  font-family: var(--jp-font-display);
+  font-weight: 600;
+  color: var(--jp-muted);
+}
+
+/* ---- grid cells ---------------------------------------------------------- */
+.staffCell {
+  min-width: 0;
+}
+
+.staffText {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.staffName {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--jp-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--jp-text);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.staffName:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--jp-secondary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+
+.staffName:focus-visible {
+  outline: 2px solid var(--jp-secondary);
+  outline-offset: 2px;
+  border-radius: var(--jp-radius-xs);
+}
+
+.inactiveBadge {
+  flex: 0 0 auto;
+  font-family: var(--jp-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.roleBadge {
+  font-family: var(--jp-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.username {
+  font-family: var(--jp-font-mono);
+  font-size: 12px;
+  color: var(--jp-muted);
+}
+
+.meta {
+  font-size: 12px;
+  color: var(--jp-muted);
+}
+
+.meta b {
+  color: var(--jp-text);
+  font-weight: 600;
+}
+
+.reportsTo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--jp-muted);
+}
+
+.reportsTo b {
+  color: var(--jp-text);
+  font-weight: 600;
+}
+
+/* ---- profile panel ------------------------------------------------------- */
+.profileHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--jp-space-5);
+}
+
+.photoWrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.photoUpload {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--jp-info);
+  color: var(--jp-brand-contrast);
+  cursor: pointer;
+  box-shadow: var(--jp-shadow-md);
+  transition: opacity var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.photoUpload:hover {
+  opacity: 0.9;
+}
+
+.photoRemove {
+  position: absolute;
+  left: -8px;
+  bottom: -8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--jp-border);
+  border-radius: 50%;
+  background: var(--jp-surface);
+  color: var(--jp-muted);
+  cursor: pointer;
+  box-shadow: var(--jp-shadow-sm);
+}
+
+.photoRemove:hover {
+  color: var(--jp-danger);
+}
+
+.profileIdentity {
+  min-width: 0;
+}
+
+.profileUsername {
+  margin-top: 6px;
+  font-family: var(--jp-font-mono);
+  font-size: 12.5px;
+  color: var(--jp-muted);
+}
+
+.profileEmail {
+  font-size: 12.5px;
+  color: var(--jp-muted);
+}
+
+.editButton {
+  margin-left: auto;
+}
+
+.fieldLabel {
+  font-family: var(--jp-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--jp-muted);
+}
+
+.fieldValue {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--jp-text);
+}
+
+.eyebrow {
+  margin-bottom: var(--jp-space-3);
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--jp-muted);
+}
+
+.eyebrowBlock {
+  margin-bottom: 10px;
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--jp-muted);
+}
+
+.reportingLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chainBadge {
+  text-transform: none;
+  font-family: var(--jp-font-sans);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hop {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hopArrow {
+  color: var(--jp-muted);
+}
+
+.hopChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--jp-text);
+  background: var(--jp-surface);
+}
+
+.hopRole {
+  font-family: var(--jp-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--jp-muted);
+}
+
+.subjectCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jp-space-3);
+  background: var(--jp-surface);
+}
+
+.subjectMain {
+  min-width: 0;
+}
+
+.subjectName {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--jp-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subjectMeta {
+  font-size: 11.5px;
+  color: var(--jp-muted);
+}
+
+.statusBadge {
+  flex: 0 0 auto;
+  font-family: var(--jp-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.formClassChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.formClassChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-surface);
+  font-size: 13px;
+  color: var(--jp-text);
+}
+
+.chipIcon {
+  color: var(--jp-muted);
+}
+
+.historySheet {
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface);
+  overflow: hidden;
+}
+
+.historySession {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.historyStatus {
+  color: var(--jp-muted);
+}
+
+.historyMarks {
+  font-family: var(--jp-font-mono);
+}
+
+.credBox {
+  padding: 10px 16px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-surface-2);
+  font-family: var(--jp-font-mono);
+  font-size: 13.5px;
+  color: var(--jp-text);
+}
+
+@media (max-width: 640px) {
+  .editButton {
+    margin-left: 0;
+  }
+}

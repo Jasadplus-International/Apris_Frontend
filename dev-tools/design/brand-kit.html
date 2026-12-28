@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARPIS brand kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&family=Instrument+Serif:ital@1&display=swap">
+<style>
+  :root {
+    --paper: #ffffff;
+    --alt: #f7f6f6;
+    --ink: #201f20;
+    --ink-2: #494949;
+    --muted: #606060;
+    --line: #e0e0df;
+    --inverse: #141314;
+    --inverse-text: #fcfcfd;
+    --accent: #dd2733;
+    --action: #0000ff;
+    --action-hover: #0000d4;
+    --font: "Host Grotesk", "Helvetica Neue", Arial, sans-serif;
+    --serif: "Instrument Serif", Georgia, serif;
+    --shadow: 0 1px 2px rgba(32,31,32,.04), 0 24px 48px -32px rgba(32,31,32,.26);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.55; }
+  .wrap { width: min(1280px, calc(100% - 64px)); margin-inline: auto; }
+  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 34px 0 22px; border-bottom: 1px solid var(--line); }
+  .top h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+  .top p { margin: 0; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .intro { display: grid; grid-template-columns: 1.1fr .9fr; gap: 64px; padding: 46px 0 54px; align-items: end; }
+  .intro h2 { margin: 0; max-width: 640px; font-size: 44px; font-weight: 500; line-height: 1.08; letter-spacing: -.035em; }
+  .intro h2 em { font-family: var(--serif); font-style: italic; color: var(--muted); font-weight: 400; }
+  .intro p { margin: 0; max-width: 44ch; color: var(--ink-2); line-height: 1.7; }
+  .rule { height: 1px; background: var(--line); }
+  section { padding: 40px 0 48px; border-bottom: 1px solid var(--line); }
+  .label { margin: 0 0 18px; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; }
+  .swatch { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper); }
+  .chip { height: 92px; }
+  .meta { padding: 10px 11px 12px; }
+  .meta b { display: block; font-size: 12px; font-weight: 600; }
+  .meta span { display: block; margin-top: 2px; font-size: 10px; color: var(--muted); }
+  .meta code { display: block; margin-top: 6px; font-family: var(--font); font-size: 10px; color: var(--ink-2); }
+  .type { display: grid; grid-template-columns: 1.35fr .65fr; gap: 56px; align-items: start; }
+  .display { margin: 0; font-size: 62px; font-weight: 500; line-height: 1.02; letter-spacing: -.038em; }
+  .display em { font-family: var(--serif); font-style: italic; color: var(--muted); font-weight: 400; }
+  .type-note { display: grid; gap: 20px; }
+  .type-note p { margin: 0; color: var(--ink-2); line-height: 1.65; font-size: 14px; }
+  .type-note strong { font-weight: 500; color: var(--ink); }
+  .spec { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 36px; }
+  .spec div { padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+  .spec b { display: block; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .spec span { display: block; margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+  .controls { display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: start; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 20px; border: 1px solid transparent; border-radius: 0; font: 500 14px var(--font); }
+  .primary { background: var(--action); color: var(--inverse-text); }
+  .secondary { border-color: var(--ink); background: transparent; color: var(--ink); }
+  .disabled { background: var(--line); color: var(--muted); }
+  .inverse { background: var(--inverse); color: var(--inverse-text); }
+  .field { margin-top: 22px; max-width: 360px; }
+  .field label { display: block; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+  .field .input { height: 46px; border: 1px solid var(--ink); border-radius: 0; display: flex; align-items: center; padding: 0 13px; font-size: 14px; color: var(--ink-2); background: var(--paper); box-shadow: 0 0 0 3px rgba(0,0,255,.13); }
+  .field small { display: block; margin-top: 7px; font-size: 11px; color: var(--muted); }
+  .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin-top: 28px; }
+  .tab { padding: 9px 0; font-size: 13px; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.on { color: var(--ink); border-bottom-color: var(--ink); }
+  .card-demo { border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); padding: 22px; }
+  .card-demo h3 { margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -.02em; }
+  .card-demo p { margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+  .frame { margin-top: 14px; border: 1px solid rgba(32,31,32,.1); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 48px -34px rgba(20,19,20,.45); background: var(--paper); }
+  .frame-bar { height: 28px; background: #faf9f8; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 0 11px; }
+  .dots { display: flex; gap: 4px; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: #dcdbda; display: block; }
+  .addr { height: 17px; flex: 1; max-width: 220px; margin-inline: auto; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); font-size: 7px; color: var(--muted); display: flex; align-items: center; padding: 0 8px; }
+  .frame-body { display: grid; grid-template-columns: 76px 1fr; height: 150px; }
+  .rail { background: var(--inverse); color: var(--inverse-text); padding: 10px 8px; font-size: 9px; font-weight: 600; letter-spacing: .12em; }
+  .rail span { display: block; height: 7px; margin-top: 11px; background: rgba(252,252,253,.2); border-radius: 2px; }
+  .rail span:first-child { background: rgba(252,252,253,.5); width: 62%; }
+  .frame-main { padding: 12px; }
+  .frame-title { font-size: 10px; font-weight: 600; }
+  .frame-line { height: 5px; background: #ecebeb; border-radius: 2px; margin-top: 7px; }
+  .frame-line.w70 { width: 70%; } .frame-line.w45 { width: 45%; } .frame-line.w88 { width: 88%; }
+  .frame-table { margin-top: 11px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+  .frame-row { display: flex; gap: 10px; padding: 5px 7px; border-bottom: 1px solid #f1f0ef; font-size: 7px; color: var(--ink-2); }
+  .frame-row:last-child { border-bottom: 0; }
+  .frame-row b { color: var(--ink); font-weight: 500; }
+  .frame-row .g { margin-left: auto; color: #176b47; background: #e8f4ee; padding: 0 4px; border-radius: 2px; font-weight: 600; }
+  .brand-row { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  .logo-box { border: 1px solid var(--line); border-radius: 16px; padding: 28px; background: var(--paper); }
+  .logo-box.dark { background: var(--inverse); border-color: var(--inverse); }
+  .logo-box p { margin: 0 0 20px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .logo-box.dark p { color: rgba(252,252,253,.5); }
+  .logo-box img { display: block; max-width: 100%; height: 46px; object-fit: contain; }
+  .logo-box.dark img { height: 42px; }
+  .lockup { display: flex; flex-direction: column; gap: 2px; }
+  .lockup .name { font-size: 24px; font-weight: 600; letter-spacing: .16em; line-height: 1; }
+  .lockup .sub { font-size: 9px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  .palette-note { display: flex; gap: 28px; margin-top: 16px; font-size: 11px; color: var(--muted); }
+  .palette-note b { color: var(--ink-2); font-weight: 500; }
+  @media (max-width: 1000px) {
+    .intro, .type, .controls, .brand-row { grid-template-columns: 1fr; gap: 30px; }
+    .swatches { grid-template-columns: repeat(4, 1fr); }
+    .display { font-size: 50px; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <h1>ARPIS — brand kit</h1>
+      <p>JasadPlus Services International &middot; 2026</p>
+    </header>
+
+    <div class="intro">
+      <h2>Official records,<br><em>without the paper chase.</em></h2>
+      <p>A white-paper system with one warm red glow behind the work, one electric blue action, square controls and round raised surfaces. Colour belongs to the product; the page stays quiet.</p>
+    </div>
+
+    <section>
+      <p class="label">01 &mdash; Colour</p>
+      <div class="swatches">
+        <div class="swatch"><div class="chip" style="background:#ffffff;border-bottom:1px solid var(--line)"></div><div class="meta"><b>Paper</b><span>Page ground</span><code>#ffffff</code></div></div>
+        <div class="swatch"><div class="chip" style="background:#f7f6f6"></div><div class="meta"><b>Alternate</b><span>Paired bands</span><code>#f7f6f6</code></div></div>
+        <div class="swatch"><div class="chip" style="background:#201f20"></div><div class="meta"><b>Ink</b><span>Primary text</span><code>#201f20</code></div></div>
+        <div class="swatch"><div class="chip" style="background:#606060"></div><div class="meta"><b>Muted</b><span>Labels, serif</span><code>#606060</code></div></div>
+        <div class="swatch"><div class="chip" style="background:#141314"></div><div class="meta"><b>Inverse</b><span>Banner, footer</span><code>#141314</code></div></div>
+        <div class="swatch"><div class="chip" style="background:#dd2733"></div><div class="meta"><b>Glow</b><span>Brand, ambient</span><code>#dd2733</code></div></div>
+        <div class="swatch"><div class="chip" style="background:#0000ff"></div><div class="meta"><b>Action</b><span>Primary buttons</span><code>#0000ff</code></div></div>
+        <div class="swatch"><div class="chip" style="background:#e0e0df"></div><div class="meta"><b>Hairline</b><span>Edges, dividers</span><code>#e0e0df</code></div></div>
+      </div>
+      <div class="palette-note">
+        <span><b>Accent rule:</b> #dd2733 appears only as a soft glow behind content.</span>
+        <span><b>Action rule:</b> #0000ff carries every primary action, square, at 15/600.</span>
+        <span><b>Text:</b> #fcfcfd on #0000ff &middot; 8.6:1</span>
+      </div>
+    </section>
+
+    <section>
+      <p class="label">02 &mdash; Type</p>
+      <div class="type">
+        <p class="display">Your institution&rsquo;s results,<br><em>from registry desk<br>to official sheet.</em></p>
+        <div class="type-note">
+          <p><strong>Host Grotesk</strong> carries the whole product: display, body and labels. Its tight, even colour keeps a 74px line calm and a 16px table legible.</p>
+          <p><strong>Instrument Serif italic</strong> is reserved for the second half of the hero headline. It never appears in a button, label or section title.</p>
+        </div>
+      </div>
+      <div class="spec">
+        <div><b>Display</b><span>Host Grotesk 500 &middot; 74px / 1.035 &middot; &minus;3.6% tracking</span></div>
+        <div><b>Body</b><span>Host Grotesk 400 &middot; 16px / 1.66 &middot; #494949</span></div>
+        <div><b>Labels</b><span>Host Grotesk 500 &middot; 11px &middot; 16% tracking &middot; uppercase</span></div>
+      </div>
+    </section>
+
+    <section>
+      <p class="label">03 &mdash; Controls &amp; states</p>
+      <div class="controls">
+        <div>
+          <div class="buttons">
+            <span class="btn primary">Sign in to your institution &rarr;</span>
+            <span class="btn secondary">Explore the platform</span>
+            <span class="btn disabled">Unavailable</span>
+            <span class="btn inverse">On dark</span>
+          </div>
+          <div class="field">
+            <label for="demo-field">Username</label>
+            <div class="input" id="demo-field">registry_admin</div>
+            <small>Square field &middot; visible focus ring &middot; label always visible</small>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Output type">
+            <span class="tab on" role="tab" aria-selected="true">Broadsheet</span>
+            <span class="tab" role="tab" aria-selected="false">Results sheet</span>
+            <span class="tab" role="tab" aria-selected="false">Transcript</span>
+          </div>
+        </div>
+        <div class="card-demo">
+          <h3>Raised card</h3>
+          <p>16px radius, white on #f7f6f6, one soft shadow. The shadow is a divider, not decoration.</p>
+          <div class="frame">
+            <div class="frame-bar">
+              <div class="dots"><i></i><i></i><i></i></div>
+              <div class="addr">arpis.jasadplus.com / broadsheets</div>
+            </div>
+            <div class="frame-body">
+              <div class="rail">ARPIS<span></span><span></span><span></span></div>
+              <div class="frame-main">
+                <div class="frame-title">Departmental broadsheet</div>
+                <div class="frame-line w45"></div>
+                <div class="frame-table">
+                  <div class="frame-row"><b>001</b> OBI Martina <span class="g">A</span></div>
+                  <div class="frame-row"><b>002</b> OKAFOR Daniel <span class="g">B</span></div>
+                  <div class="frame-row"><b>003</b> EZE Grace <span class="g">C</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <p class="label">04 &mdash; Mark &amp; imagery</p>
+      <div class="brand-row">
+        <div class="logo-box">
+          <p>Product lockup &mdash; header</p>
+          <div class="lockup">
+            <span class="name">ARPIS</span>
+            <span class="sub">Results platform &middot; by JasadPlus</span>
+          </div>
+          <p style="margin:28px 0 12px">Company mark &mdash; footer</p>
+          <img src="../../src/assets/jasadplus_logo.png" alt="JasadPlus Services International logo">
+        </div>
+        <div class="logo-box dark">
+          <p>Company mark &mdash; on inverse</p>
+          <img src="../../src/assets/jasadplus_logo_white.png" alt="JasadPlus Services International logo, white">
+          <p style="margin:28px 0 0">One mark height in every row. No recolouring beyond the supplied white lockup.</p>
+        </div>
+      </div>
+    </section>
+
+    <section style="border-bottom:0">
+      <p class="label">05 &mdash; Composition notes</p>
+      <div class="spec" style="grid-template-columns:repeat(4,1fr);margin-top:0">
+        <div><b>Rhythm</b><span>128px top / 85px bottom on desktop. 85 / 64 on phones.</span></div>
+        <div><b>Grounds</b><span>White and #f7f6f6 in pairs. Inverse #141314 closes the page.</span></div>
+        <div><b>Corners</b><span>Surfaces 16px. Controls 0px. Pills only for status and trust.</span></div>
+        <div><b>Image</b><span>Screenshots in a browser frame. Product colour stays inside the frame.</span></div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

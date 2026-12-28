@@ -1,0 +1,93 @@
+.createForm {
+  display: flex;
+  align-items: center;
+  gap: var(--jp-space-2);
+  flex-wrap: wrap;
+}
+
+.nameInput {
+  width: 160px;
+}
+
+.sessionActive {
+  border-color: var(--jp-secondary);
+}
+
+.sessionName {
+  font-family: var(--jp-font-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.activeBadge {
+  background: var(--jp-success-soft);
+  color: var(--jp-success);
+  border: 1px solid color-mix(in srgb, var(--jp-success) 30%, transparent);
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.term {
+  background: var(--jp-surface);
+  transition:
+    border-color var(--jp-dur-fast) var(--jp-ease-standard),
+    background-color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.termCurrent {
+  border-color: var(--jp-secondary);
+  background: var(--jp-secondary-soft);
+}
+
+.termName {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.currentBadge {
+  background: var(--jp-secondary);
+  color: var(--jp-brand-contrast);
+  font-family: var(--jp-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.termDates {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--jp-muted);
+}
+
+.accentLink {
+  color: var(--jp-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.accentLink:hover {
+  background: var(--jp-secondary-soft);
+  color: var(--jp-secondary);
+}
+
+.mutedLink {
+  color: var(--jp-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.mutedLink:hover {
+  color: var(--jp-text);
+  background: var(--jp-surface-2);
+}
+
+@media (max-width: 480px) {
+  .nameInput {
+    width: 100%;
+  }
+}

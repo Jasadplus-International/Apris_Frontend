@@ -1,20 +1,45 @@
-import { motion } from 'framer-motion';
+import { useEffect } from 'react';
 import {
-  ArrowLeft, ClipboardEdit, Award, Printer, UserSquare2, Lock, School,
-  ChevronRight, CalendarDays,
-} from 'lucide-react';
+  IconArrowLeft as ArrowLeft,
+  IconArrowRight as ArrowRight,
+  IconAward as Award,
+  IconBrandWhatsapp as WhatsApp,
+  IconCalendar as CalendarDays,
+  IconCheck as Check,
+  IconChevronRight as ChevronRight,
+  IconClipboardText as ClipboardEdit,
+  IconLock as Lock,
+  IconMessage as Message,
+  IconPhone as Phone,
+  IconPrinter as Printer,
+  IconShieldCheck as ShieldCheck,
+  IconUpload as Upload,
+  IconUserSquareRounded as UserSquare2,
+  IconUsers as Users,
+} from '@tabler/icons-react';
 import jpLogoWhite from '../assets/jasadplus_logo_white.png';
+import classes from './PlatformSecondary.module.css';
 
-const RED = '#c8282c';
-const RED_DEEP = '#8f1f22';
-const BLUE_DEEP = '#1b3a6b';
+const WHATSAPP = 'https://wa.me/2348035300989?text=Hello%20JasadPlus%2C%20I%20run%20a%20secondary%20school%20and%20would%20like%20a%20demo%20of%20ARPIS%20Secondary.';
+const PHONE = '+234 803 530 0989';
 
-const fade = (delay = 0) => ({
-  initial: { opacity: 0, y: 18 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: '-40px' },
-  transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1], delay },
-});
+const pricing = [
+  {
+    icon: Users,
+    title: 'Per student, per term',
+    body: 'You pay for the students you actually carry. There is no per-report-card charge, and parents checking results do not add to the bill.',
+  },
+  {
+    icon: Message,
+    title: 'SMS at cost',
+    body: 'Bulk SMS is billed at the network rate. You see the recipient count and estimated cost before anything is sent.',
+  },
+  {
+    icon: Upload,
+    title: 'Migration and setup included',
+    body: 'We import your existing student list, set up your first session, class arms and subjects, and train the office team.',
+  },
+];
 
 const features = [
   {
@@ -44,112 +69,281 @@ const features = [
   },
 ];
 
+const reportRows = [
+  { subject: 'English Language', ca1: 8, ca2: 9, ca3: 8, exam: 52, total: 77, grade: 'B2', avg: 68, pos: 4 },
+  { subject: 'Mathematics', ca1: 9, ca2: 8, ca3: 9, exam: 60, total: 86, grade: 'A1', avg: 71, pos: 2 },
+  { subject: 'Basic Science', ca1: 7, ca2: 8, ca3: 7, exam: 48, total: 70, grade: 'B3', avg: 64, pos: 7 },
+  { subject: 'Social Studies', ca1: 8, ca2: 7, ca3: 8, exam: 55, total: 78, grade: 'B2', avg: 69, pos: 3 },
+  { subject: 'Computer Studies', ca1: 9, ca2: 9, ca3: 9, exam: 58, total: 85, grade: 'A1', avg: 72, pos: 1 },
+];
+
+const gradeClass = {
+  A1: classes.gradeA,
+  B2: classes.gradeB,
+  B3: classes.gradeC,
+};
+
+function BrowserFrame({ address, note = 'Sample data', children }) {
+  return (
+    <div
+      className={classes.productFrame}
+      role="img"
+      aria-label="ARPIS Secondary termly report card showing five subjects, continuous assessment and exam scores, grades, class position and teacher remarks."
+    >
+      <div className={classes.frameBar} aria-hidden="true">
+        <span className={classes.frameDots}><i /><i /><i /></span>
+        <span className={classes.frameAddress}>
+          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <rect x="4" y="10" width="16" height="11" rx="2" />
+            <path d="M8 10V7a4 4 0 018 0v3" />
+          </svg>
+          {address}
+        </span>
+        <span className={classes.frameNote}>{note}</span>
+      </div>
+      <div className={classes.frameBody} aria-hidden="true">{children}</div>
+    </div>
+  );
+}
+
+function ReportPreview() {
+  return (
+    <BrowserFrame address="arpis.jasadplus.com / report-cards">
+      <div className={classes.reportApp}>
+        <div className={classes.reportTop}>
+          <div>
+            <h3 className={classes.reportTopTitle}>Report cards</h3>
+            <p className={classes.reportTopSub}>JSS 2A · First term · 2025/2026</p>
+          </div>
+          <div className={classes.reportTools}>
+            <span className={classes.publishedChip}><Check size={7} stroke={3} /> Published</span>
+            <span className={classes.miniButton}>Print</span>
+          </div>
+        </div>
+
+        <div className={classes.reportCard}>
+          <div className={classes.reportHead}>
+            <div>
+              <p className={classes.reportSchool}>Sunrise Secondary School · Ibadan</p>
+              <h4 className={classes.reportTitle}>Termly report card</h4>
+              <p className={classes.reportMeta}>First term · 2025/2026 · JSS 2A</p>
+            </div>
+          </div>
+
+          <div className={classes.reportStudent}>
+            <div>
+              <span className={classes.studentName}>Chidinma Okafor</span>
+              <span className={classes.studentMeta}>SUN/2024/018 · JSS 2A</span>
+            </div>
+            <div className={classes.studentStats}>
+              <div className={classes.stat}><span>Position</span><strong>3rd</strong></div>
+              <div className={classes.stat}><span>Attendance</span><strong>96%</strong></div>
+              <div className={classes.stat}><span>Average</span><strong>79.2</strong></div>
+            </div>
+          </div>
+
+          <div className={classes.reportTableWrap}>
+            <table className={classes.reportTable}>
+              <thead>
+                <tr>
+                  <th>Subject</th>
+                  <th className={`${classes.reportNum} ${classes.reportCa}`}>CA1</th>
+                  <th className={`${classes.reportNum} ${classes.reportCa}`}>CA2</th>
+                  <th className={`${classes.reportNum} ${classes.reportCa}`}>CA3</th>
+                  <th className={classes.reportNum}>Exam</th>
+                  <th className={classes.reportNum}>Total</th>
+                  <th className={classes.reportNum}>Grade</th>
+                  <th className={`${classes.reportNum} ${classes.reportAvg}`}>Avg.</th>
+                  <th className={classes.reportNum}>Pos.</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reportRows.map((row) => (
+                  <tr key={row.subject}>
+                    <td className={classes.reportName}>{row.subject}</td>
+                    <td className={`${classes.reportNum} ${classes.reportCa}`}>{row.ca1}</td>
+                    <td className={`${classes.reportNum} ${classes.reportCa}`}>{row.ca2}</td>
+                    <td className={`${classes.reportNum} ${classes.reportCa}`}>{row.ca3}</td>
+                    <td className={classes.reportNum}>{row.exam}</td>
+                    <td className={`${classes.reportNum} ${classes.reportTotal}`}>{row.total}</td>
+                    <td className={classes.reportNum}><span className={`${classes.reportGrade} ${gradeClass[row.grade] || ''}`}>{row.grade}</span></td>
+                    <td className={`${classes.reportNum} ${classes.reportAvg}`}>{row.avg}</td>
+                    <td className={classes.reportNum}>{row.pos}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className={classes.reportRemarks}>
+            <div>
+              <span className={classes.remarkLabel}>Teacher&rsquo;s remark</span>
+              <p className={classes.remarkBody}>A focused term. Keep up the excellent work in Mathematics and Computer Studies.</p>
+            </div>
+            <div>
+              <span className={classes.remarkLabel}>Principal&rsquo;s remark</span>
+              <p className={classes.remarkBody}>Promoted to JSS 3. Next term begins 12 January 2026.</p>
+            </div>
+          </div>
+
+          <div className={classes.reportFoot}>
+            <span>Computed from CA1–CA3 + exam · WAEC grading</span>
+            <span><strong>Average 79.2</strong> · Promoted</span>
+          </div>
+        </div>
+      </div>
+    </BrowserFrame>
+  );
+}
+
 /** The ARPIS Secondary platform page — opened from the JasadPlus hub. */
 export default function PlatformSecondary({ onSignIn, onRegister, onBack, onOpenDoc }) {
+  useEffect(() => {
+    document.body.classList.add('arpis-public');
+    return () => document.body.classList.remove('arpis-public');
+  }, []);
+
   return (
-    <div className="min-h-screen font-sans" style={{ background: '#f4f7fb', color: '#16233c' }}>
-      {/* ===== TOP BAR ===== */}
-      <header className="sticky top-0 z-40 backdrop-blur border-b border-white/10" style={{ background: RED_DEEP }}>
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <button onClick={onBack} className="inline-flex items-center gap-1.5 text-white/60 hover:text-white text-[13px] transition-colors">
-            <ArrowLeft size={14} /> JasadPlus
-          </button>
-          <button
-            onClick={onSignIn}
-            className="inline-flex items-center gap-2 rounded-lg text-white text-[13px] font-semibold px-4 py-2.5 transition-opacity hover:opacity-90 shadow-lg"
-            style={{ background: RED }}
-          >
-            <Lock size={14} /> Sign in
+    <div className={classes.page}>
+      <a className={classes.skip} href="#main">Skip to content</a>
+
+      <header className={classes.header}>
+        <div className={`${classes.wrap} ${classes.headerInner}`}>
+          <div className={classes.headerLeft}>
+            {onBack && (
+              <button type="button" onClick={onBack} className={classes.hubBack}>
+                <ArrowLeft size={13} stroke={1.9} aria-hidden="true" /> JasadPlus
+              </button>
+            )}
+            <div className={classes.wordmark}>
+              <span className={classes.wordmarkName}>ARPIS</span>
+              <span className={classes.wordmarkSub}>Secondary</span>
+            </div>
+          </div>
+          <nav className={classes.nav} aria-label="Secondary platform">
+            <a href="#pricing">Pricing</a>
+            <a href="#features">Features</a>
+          </nav>
+          <button type="button" onClick={onSignIn} className={`${classes.btn} ${classes.btnPrimary} ${classes.btnSm}`}>
+            <Lock size={13} stroke={2} aria-hidden="true" /> Sign in
           </button>
         </div>
       </header>
 
-      {/* ===== HERO ===== */}
-      <section className="relative overflow-hidden text-white" style={{ background: `linear-gradient(150deg, ${RED_DEEP} 0%, ${RED} 72%, #e06064 125%)` }}>
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-[0.06]"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
-            backgroundSize: '44px 44px',
-          }}
-        />
-        <div className="relative max-w-6xl mx-auto px-6 pt-16 pb-20 md:pb-28">
-          <motion.div {...fade(0)} className="inline-flex items-center gap-3">
-            <div className="w-14 h-14 rounded-xl grid place-items-center bg-white/15 backdrop-blur">
-              <School size={27} className="text-white" strokeWidth={2} />
-            </div>
-            <span className="text-[11px] font-mono tracking-[0.2em] uppercase text-white/60">
-              A product of JasadPlus Services International
-            </span>
-          </motion.div>
-          <motion.h1 {...fade(0.06)} className="mt-6 font-display font-bold tracking-tight text-4xl md:text-6xl leading-[1.05]">
-            ARPIS Secondary
-          </motion.h1>
-          <motion.p {...fade(0.12)} className="mt-5 max-w-2xl text-[15.5px] md:text-[17px] leading-relaxed text-white/85">
-            Results processing and student records built for Nigerian secondary
-            schools — from the first CA test in JSS1 to the promotion verdict on
-            the third-term report card.
-          </motion.p>
-          <motion.div {...fade(0.18)} className="mt-8 flex flex-wrap gap-3">
-            <button
-              onClick={onRegister}
-              className="inline-flex items-center gap-2 rounded-xl bg-white text-[14px] font-semibold px-6 py-3.5 shadow-lg transition-transform hover:scale-[1.01]"
-              style={{ color: RED_DEEP }}
-            >
-              Book a demo
-            </button>
-            <button
-              onClick={onSignIn}
-              className="inline-flex items-center gap-2 rounded-xl text-white text-[14px] font-semibold px-6 py-3.5 border border-white/40 transition-colors hover:bg-white/10"
-            >
-              <Lock size={15} /> Sign in
-            </button>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ===== FEATURES ===== */}
-      <section id="features" className="max-w-6xl mx-auto px-6 py-14 md:py-20">
-        <motion.h2 {...fade(0)} className="font-display font-bold tracking-tight text-2xl md:text-3xl text-ink">
-          Built around how Nigerian schools actually work
-        </motion.h2>
-        <div className="mt-8 grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {features.map((f, i) => (
-            <motion.div {...fade(0.05 + i * 0.04)} key={f.title} className="doc-sheet rounded-2xl p-6 border border-line">
-              <div className="w-10 h-10 rounded-lg grid place-items-center" style={{ background: '#fbeeee', color: RED }}>
-                <f.icon size={19} strokeWidth={2} />
+      <main id="main">
+        <section className={classes.hero} aria-labelledby="secondary-title">
+          <div className={`${classes.wrap} ${classes.heroGrid}`}>
+            <div className={classes.heroCopy}>
+              <p className={classes.eyebrow}>ARPIS Secondary · A product of JasadPlus</p>
+              <h1 id="secondary-title" className={classes.heroTitle}>
+                Termly results,{' '}
+                <span className={classes.h1Serif}>ready for the classroom.</span>
+              </h1>
+              <p className={classes.heroLede}>
+                Results processing and student records built for Nigerian secondary
+                schools — from the first CA test in JSS1 to the promotion verdict on
+                the third-term report card.
+              </p>
+              <div className={classes.heroActions}>
+                <button type="button" onClick={onRegister} className={`${classes.btn} ${classes.btnPrimary}`}>
+                  Book a demo <ArrowRight size={16} stroke={2} aria-hidden="true" />
+                </button>
+                <button type="button" onClick={onSignIn} className={`${classes.btn} ${classes.btnSecondary}`}>
+                  <Lock size={15} stroke={2} aria-hidden="true" /> Sign in
+                </button>
+                <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className={classes.textLink}>
+                  <WhatsApp size={15} stroke={2} aria-hidden="true" /> WhatsApp us
+                </a>
               </div>
-              <h3 className="mt-4 font-display text-[17px] font-semibold text-ink">{f.title}</h3>
-              <p className="mt-2 text-[13px] text-mute leading-relaxed">{f.body}</p>
-            </motion.div>
-          ))}
-          <motion.div {...fade(0.05 + features.length * 0.04)} className="rounded-2xl p-6 border border-line text-white" style={{ background: BLUE_DEEP }}>
-            <h3 className="font-display text-[17px] font-semibold">Private by design</h3>
-            <p className="mt-2 text-[13px] text-white/75 leading-relaxed">
-              Every school gets its own private database. No other school can ever
-              see your students, and staff accounts carry two-factor sign-in.
-            </p>
-            <ul className="mt-3 space-y-1.5 text-[12.5px] text-white/75">
-              {['Per-school database isolation', 'MFA for staff logins', 'Nightly backups'].map((x) => (
-                <li key={x} className="flex items-start gap-2">
-                  <ChevronRight size={13} className="mt-0.5 shrink-0 text-white/50" /> {x}
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-        </div>
-      </section>
+              <p className={classes.trust}>
+                <ShieldCheck size={15} stroke={1.8} aria-hidden="true" />
+                <strong>Per-school database</strong> · School-code staff sign-in
+              </p>
+            </div>
+            <div className={classes.heroVisual}>
+              <ReportPreview />
+            </div>
+          </div>
+        </section>
 
-      {/* ===== FOOTER ===== */}
-      <footer className="border-t border-line" style={{ background: BLUE_DEEP }}>
-        <div className="max-w-6xl mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-4 text-white/55">
-          <img src={jpLogoWhite} alt="JasadPlus Services International Limited" className="h-9 object-contain" />
-          <div className="flex flex-wrap items-center gap-5 text-[12.5px]">
-            <button onClick={() => onOpenDoc?.('privacy')} className="hover:text-white transition-colors">Privacy Policy</button>
-            <button onClick={() => onOpenDoc?.('terms')} className="hover:text-white transition-colors">Terms of Service</button>
-            <span className="text-[11px]">© {new Date().getFullYear()} JasadPlus Services International Limited</span>
+        <section className={classes.pricing} id="pricing" aria-labelledby="pricing-title">
+          <div className={classes.wrap}>
+            <div className={classes.sectionHead}>
+              <p className={classes.eyebrow}>Pricing</p>
+              <h2 id="pricing-title" className={classes.sectionTitle}>
+                Simple pricing, <span className={classes.muted}>quoted for your roll.</span>
+              </h2>
+              <p className={classes.sectionLede}>
+                Pay for the students you carry, not the reports you print. Every quote is written
+                for your school’s roll and term.
+              </p>
+            </div>
+            <div className={classes.pricingGrid}>
+              {pricing.map((item) => (
+                <article key={item.title} className={classes.priceCard}>
+                  <span className={classes.priceIcon}><item.icon size={19} stroke={1.8} aria-hidden="true" /></span>
+                  <h3 className={classes.priceTitle}>{item.title}</h3>
+                  <p className={classes.priceBody}>{item.body}</p>
+                </article>
+              ))}
+            </div>
+            <div className={classes.pricingActions}>
+              <button type="button" onClick={onRegister} className={`${classes.btn} ${classes.btnPrimary}`}>
+                Book a demo <ArrowRight size={15} stroke={2} aria-hidden="true" />
+              </button>
+              <a href={`tel:${PHONE.replace(/\s/g, '')}`} className={`${classes.btn} ${classes.btnSecondary}`}>
+                <Phone size={15} stroke={2} aria-hidden="true" /> {PHONE}
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section className={classes.features} id="features" aria-labelledby="features-title">
+          <div className={classes.wrap}>
+            <div className={classes.sectionHead}>
+              <p className={classes.eyebrow}>The platform</p>
+              <h2 id="features-title" className={classes.sectionTitle}>
+                Built around how <span className={classes.muted}>Nigerian schools actually work.</span>
+              </h2>
+            </div>
+            <div className={classes.featureGrid}>
+              {features.map((feature) => (
+                <article key={feature.title} className={classes.featureCard}>
+                  <span className={classes.featureIcon}><feature.icon size={19} stroke={1.8} aria-hidden="true" /></span>
+                  <h3 className={classes.featureTitle}>{feature.title}</h3>
+                  <p className={classes.featureBody}>{feature.body}</p>
+                </article>
+              ))}
+              <article className={classes.privacyCard}>
+                <span className={classes.privacyIcon}><ShieldCheck size={20} stroke={1.8} aria-hidden="true" /></span>
+                <h3 className={classes.privacyTitle}>Private by design</h3>
+                <p className={classes.privacyBody}>
+                  Every school gets its own private database. No other school can ever
+                  see your students, and every staff account is scoped to your school
+                  by its school code.
+                </p>
+                <ul className={classes.privacyList}>
+                  {['Per-school database isolation', 'School-code staff sign-in', 'Nightly backups'].map((item) => (
+                    <li key={item} className={classes.privacyItem}>
+                      <ChevronRight size={13} stroke={2} aria-hidden="true" /> {item}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className={classes.footer}>
+        <div className={`${classes.wrap} ${classes.footerInner}`}>
+          <img src={jpLogoWhite} alt="JasadPlus Services International Limited" className={classes.logoFooter} />
+          <div className={classes.footerLinks}>
+            <a href={`tel:${PHONE.replace(/\s/g, '')}`} className={classes.footerLink}>{PHONE}</a>
+            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className={classes.footerLink}>WhatsApp</a>
+            <button type="button" onClick={() => onOpenDoc?.('privacy')} className={classes.footerLink}>Privacy Policy</button>
+            <button type="button" onClick={() => onOpenDoc?.('terms')} className={classes.footerLink}>Terms of Service</button>
+            <span className={classes.footerCopy}>© {new Date().getFullYear()} JasadPlus Services International Limited</span>
           </div>
         </div>
       </footer>

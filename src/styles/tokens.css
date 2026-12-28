@@ -1,0 +1,187 @@
+/* ============================================================================
+   JasadPlus design tokens
+   ----------------------------------------------------------------------------
+   One source of truth for colour, spacing, type, radius, elevation and motion.
+   Components use these variables (via CSS Modules or the Mantine theme), never
+   raw hex values, so light and dark stay in step.
+
+   The public surfaces (landing, hub, auth, legal) carry their own tokens inside
+   their page modules. These tokens drive the signed-in console, which uses the
+   same white/neutral system with an electric-blue action and a red accent for
+   selection and brand moments.
+
+   Light is the default scheme. Dark values are applied by Mantine on the <html>
+   element through data-mantine-color-scheme.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* ---- brand ------------------------------------------------------------- */
+  --jp-brand: #0000ff;             /* electric action */
+  --jp-brand-solid: #0000ff;
+  --jp-brand-hover: #0000d4;
+  --jp-brand-active: #0000b0;
+  --jp-brand-soft: rgba(0, 0, 255, 0.08);
+  --jp-brand-soft-hover: rgba(0, 0, 255, 0.16);
+  --jp-brand-contrast: #fcfcfd;
+  --jp-brass: #dd2733;             /* brand red — accent, not action */
+  --jp-brass-soft: rgba(221, 39, 51, 0.11);
+
+  /* ---- surfaces ---------------------------------------------------------- */
+  --jp-bg: #f7f6f6;                /* page canvas */
+  --jp-bg-deep: #f1f0ef;
+  --jp-surface: #ffffff;           /* cards, panels, modals */
+  --jp-surface-2: #faf9f8;         /* inset rows, hover */
+  --jp-surface-3: #f1f0ef;         /* chips, tracks */
+  --jp-surface-inverse: #141314;
+  --jp-on-inverse: #fcfcfd;
+
+  /* ---- lines & text ------------------------------------------------------ */
+  --jp-border: #e0e0df;
+  --jp-border-strong: #cfcecd;
+  --jp-text: #201f20;
+  --jp-text-2: #494949;
+  --jp-muted: #606060;
+  --jp-faint: #8a8a8a;
+
+  /* ---- status ------------------------------------------------------------ */
+  --jp-success: #176b47;
+  --jp-success-soft: rgba(23, 107, 71, 0.10);
+  --jp-warning: #8a5a0a;
+  --jp-warning-soft: rgba(138, 90, 10, 0.11);
+  --jp-danger: #a52121;
+  --jp-danger-soft: rgba(165, 33, 33, 0.09);
+  --jp-info: #26508a;
+  --jp-info-soft: rgba(38, 80, 138, 0.09);
+
+  /* ---- navigation -------------------------------------------------------- */
+  --jp-nav-bg: #141314;
+  --jp-nav-bg-2: #1c1b1c;
+  --jp-nav-border: rgba(255, 255, 255, 0.08);
+  --jp-nav-text: rgba(255, 255, 255, 0.62);
+  --jp-nav-text-strong: #fcfcfd;
+  --jp-nav-text-faint: rgba(255, 255, 255, 0.56);
+  --jp-nav-hover: rgba(255, 255, 255, 0.06);
+  --jp-nav-active: rgba(255, 255, 255, 0.10);
+  --jp-nav-accent: #dd2733;
+  --jp-nav-danger: #ffb3b8;
+
+  /* ---- typography -------------------------------------------------------- */
+  --jp-font-sans: "Host Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --jp-font-display: "Host Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --jp-font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+
+  --jp-text-xs: 11px;
+  --jp-text-sm: 12.5px;
+  --jp-text-md: 14px;
+  --jp-text-lg: 16px;
+  --jp-text-xl: 20px;
+  --jp-text-2xl: 26px;
+  --jp-text-3xl: 32px;
+
+  /* ---- spacing ----------------------------------------------------------- */
+  --jp-space-1: 4px;
+  --jp-space-2: 8px;
+  --jp-space-3: 12px;
+  --jp-space-4: 16px;
+  --jp-space-5: 20px;
+  --jp-space-6: 24px;
+  --jp-space-7: 32px;
+  --jp-space-8: 40px;
+  --jp-space-9: 48px;
+  --jp-space-10: 64px;
+
+  /* ---- radii ------------------------------------------------------------- */
+  --jp-radius-xs: 2px;
+  --jp-radius-sm: 4px;
+  --jp-radius-md: 8px;
+  --jp-radius-lg: 12px;
+  --jp-radius-xl: 16px;
+  --jp-radius-pill: 999px;
+
+  /* ---- elevation --------------------------------------------------------- */
+  --jp-shadow-xs: 0 1px 2px rgba(20, 19, 20, 0.05);
+  --jp-shadow-sm: 0 1px 2px rgba(20, 19, 20, 0.04), 0 4px 12px -6px rgba(20, 19, 20, 0.12);
+  --jp-shadow-md: 0 2px 4px rgba(20, 19, 20, 0.04), 0 14px 34px -18px rgba(20, 19, 20, 0.22);
+  --jp-shadow-lg: 0 24px 64px -28px rgba(20, 19, 20, 0.30);
+  --jp-shadow-focus: 0 0 0 3px var(--jp-brand-soft-hover);
+
+  /* ---- layout ------------------------------------------------------------ */
+  --jp-sidebar-w: 272px;
+  --jp-topbar-h: 56px;
+  --jp-content-max: 1440px;
+
+  /* ---- motion ------------------------------------------------------------ */
+  --jp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --jp-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --jp-dur-fast: 120ms;
+  --jp-dur: 180ms;
+  --jp-dur-slow: 280ms;
+}
+
+[data-mantine-color-scheme="dark"] {
+  color-scheme: dark;
+
+  --jp-brand: #9aa8ff;
+  --jp-brand-solid: #7488ff;
+  --jp-brand-hover: #aeb9ff;
+  --jp-brand-active: #c2caff;
+  --jp-brand-soft: rgba(154, 168, 255, 0.16);
+  --jp-brand-soft-hover: rgba(154, 168, 255, 0.26);
+  --jp-brand-contrast: #0b0b0b;
+  --jp-brass: #ff6b75;
+  --jp-brass-soft: rgba(255, 107, 117, 0.14);
+
+  --jp-bg: #080808;
+  --jp-bg-deep: #050505;
+  --jp-surface: #121212;
+  --jp-surface-2: #181818;
+  --jp-surface-3: #202020;
+  --jp-surface-inverse: #0b0b0b;
+  --jp-on-inverse: #fcfcfd;
+
+  --jp-border: #2a2a2a;
+  --jp-border-strong: #3a3a3a;
+  --jp-text: #f2f2f2;
+  --jp-text-2: #c8c8c8;
+  --jp-muted: #9a9a9a;
+  --jp-faint: #6f6f6f;
+
+  --jp-success: #46c98a;
+  --jp-success-soft: rgba(70, 201, 138, 0.13);
+  --jp-warning: #e5a93c;
+  --jp-warning-soft: rgba(229, 169, 60, 0.14);
+  --jp-danger: #f0776f;
+  --jp-danger-soft: rgba(240, 119, 111, 0.13);
+  --jp-info: #7aa8e8;
+  --jp-info-soft: rgba(122, 168, 232, 0.13);
+
+  --jp-nav-bg: #0b0b0b;
+  --jp-nav-bg-2: #141414;
+  --jp-nav-border: rgba(255, 255, 255, 0.07);
+  --jp-nav-text: rgba(255, 255, 255, 0.60);
+  --jp-nav-text-strong: #ffffff;
+  --jp-nav-text-faint: rgba(255, 255, 255, 0.54);
+  --jp-nav-hover: rgba(255, 255, 255, 0.055);
+  --jp-nav-active: rgba(255, 255, 255, 0.10);
+  --jp-nav-accent: #ff5a63;
+  --jp-nav-danger: #ff9aa0;
+
+  --jp-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --jp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30), 0 4px 14px -8px rgba(0, 0, 0, 0.55);
+  --jp-shadow-md: 0 2px 6px rgba(0, 0, 0, 0.30), 0 18px 40px -22px rgba(0, 0, 0, 0.70);
+  --jp-shadow-lg: 0 28px 70px -30px rgba(0, 0, 0, 0.80);
+}
+
+/* ---- product accent: ARPIS Secondary ------------------------------------- */
+:root {
+  --jp-secondary: #b42a2f;
+  --jp-secondary-solid: #b42a2f;
+  --jp-secondary-soft: rgba(221, 39, 51, 0.10);
+}
+[data-mantine-color-scheme="dark"] {
+  --jp-secondary: #ff6b75;
+  --jp-secondary-solid: #7a1f24;
+  --jp-secondary-soft: rgba(255, 107, 117, 0.16);
+}

@@ -1,7 +1,8 @@
-import { motion } from 'framer-motion';
-import { ArrowLeft, FileSpreadsheet } from 'lucide-react';
+import { useEffect } from 'react';
+import { IconArrowLeft as ArrowLeft, IconFileSpreadsheet as FileSpreadsheet } from '@tabler/icons-react';
+import classes from './Legal.module.css';
 
-const BLUE_DEEP = '#1b3a6b';
+const RED = '#c8282c'; // brand red — the one accent on the otherwise ink-and-paper sheet
 
 const SECTIONS = [
   {
@@ -69,39 +70,61 @@ const SECTIONS = [
 ];
 
 export default function TermsPage({ onBack }) {
+  useEffect(() => {
+    document.body.classList.add('arpis-public');
+    return () => document.body.classList.remove('arpis-public');
+  }, []);
+
   return (
-    <div className="min-h-screen font-sans" style={{ background: '#f4f7fb' }}>
-      <div className="max-w-3xl mx-auto px-6 py-10">
-        <button onClick={onBack} className="inline-flex items-center gap-1.5 text-[13px] text-mute hover:text-ink transition-colors">
-          <ArrowLeft size={14} /> Back
-        </button>
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="doc-sheet rounded-2xl p-8 mt-6">
-          <div className="flex items-center gap-3 pb-6 border-b border-line">
-            <div className="w-11 h-11 rounded-xl grid place-items-center shrink-0" style={{ background: BLUE_DEEP }}>
-              <FileSpreadsheet size={20} className="text-white" strokeWidth={2} />
-            </div>
-            <div>
-              <h1 className="font-display text-2xl font-semibold text-ink tracking-tight">Terms of Service</h1>
-              <p className="text-[12px] text-mute mt-0.5">Effective <b>1 December 2026</b> · ARPIS by JasadPlus Services International Limited</p>
-            </div>
+    <div className={classes.page}>
+      <header className={classes.top}>
+        <div className={`${classes.wrap} ${classes.topInner}`}>
+          <button type="button" onClick={() => onBack?.()} className={classes.back}>
+            <ArrowLeft size={14} stroke={1.9} aria-hidden="true" /> Back
+          </button>
+          <div className={classes.wordmark}>
+            <span className={classes.wordmarkName}>ARPIS</span>
+            <span className={classes.wordmarkSub}>by JasadPlus</span>
           </div>
-          <p className="mt-6 text-[13px] text-mute">
-            Plain-language terms for the ARPIS platform. Nothing here reduces your rights under the Nigeria
-            Data Protection Act 2023 — see the <b>Privacy Policy</b> for data protection detail.
-          </p>
-          {SECTIONS.map((s) => (
-            <motion.section key={s.h} initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mt-8">
-              <h2 className="font-display text-[17px] font-semibold text-ink">{s.h}</h2>
-              {s.p.map((para, i) => (
-                <p key={i} className="mt-3 text-[13.5px] leading-relaxed text-mute">{para}</p>
+        </div>
+      </header>
+
+      <main className={classes.main}>
+        <div className={classes.wrap}>
+          <article className={classes.sheet}>
+            <header className={classes.docHead}>
+              <span className={classes.docIcon}>
+                <FileSpreadsheet size={20} stroke={2} aria-hidden="true" />
+              </span>
+              <p className={classes.eyebrow}>Legal · ARPIS by JasadPlus</p>
+              <h1 className={classes.docTitle}>Terms of Service</h1>
+              <p className={classes.docMeta}>
+                Effective <b>1 December 2026</b> · ARPIS by JasadPlus Services International Limited
+              </p>
+            </header>
+
+            <div className={classes.prose}>
+              <p className={classes.lead}>
+                Plain-language terms for the ARPIS platform. Nothing here reduces your rights under the Nigeria
+                Data Protection Act 2023 — see the <b>Privacy Policy</b> for data protection detail.
+              </p>
+
+              {SECTIONS.map((s) => (
+                <section key={s.h} className={classes.section}>
+                  <h2 className={classes.sectionHeading}>{s.h}</h2>
+                  {s.p.map((para, i) => (
+                    <p key={i} className={classes.para}>{para}</p>
+                  ))}
+                </section>
               ))}
-            </motion.section>
-          ))}
-        </motion.div>
-        <p className="text-center text-[11px] text-mute py-8">
-          <span style={{ color: RED, fontStyle: 'italic' }}>ValuePlus Services Guaranteed</span> · RC 902237
-        </p>
-      </div>
+            </div>
+          </article>
+
+          <p className={classes.footerNote}>
+            <span className={classes.footerAccent} style={{ color: RED }}>ValuePlus Services Guaranteed</span> · RC 902237
+          </p>
+        </div>
+      </main>
     </div>
   );
 }

@@ -1,0 +1,105 @@
+/* Registration-specific additions on top of the shared auth shell. */
+
+.wideShell {
+  max-width: 560px !important;
+}
+
+.consentRow {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.consentLabel {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.privacyLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: text-decoration-color 160ms var(--ease);
+}
+.privacyLink:hover { text-decoration-color: var(--ink); }
+.consentRow :global(.mantine-Checkbox-input) {
+  border-color: var(--line);
+  border-radius: 0;
+}
+.consentRow :global(.mantine-Checkbox-input:checked) {
+  border-color: var(--action);
+  background-color: var(--action);
+}
+.submit { margin-top: 2px; }
+.strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* ---- success state ------------------------------------------------------- */
+.doneCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.doneIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(23, 107, 71, 0.22);
+  border-radius: 10px;
+  background: #e8f4ee;
+  color: #176b47;
+}
+.doneBody {
+  margin-top: 12px;
+  max-width: 56ch;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.noteBox {
+  width: 100%;
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--alt);
+}
+.noteRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.noteIcon {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--ink-2);
+}
+.usernameBox {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--action);
+  border-radius: 0;
+  background: var(--paper);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.doneButton { margin-top: 22px; }

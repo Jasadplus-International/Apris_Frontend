@@ -1,17 +1,19 @@
 // Central API base — one place to configure (VITE_API_URL overrides for deployments).
 // The app always calls its OWN origin: the backend serves the built SPA over the
-// API (single-origin deployment), and the dev server proxies /api to port 8000 —
+// API (single-origin deployment), and the dev server proxies /api to the Python
+// backend (port 8010 locally — 8000 is occupied by an unrelated local app) —
 // so every request is same-origin and none of them depend on CORS settings.
 // VITE_API_URL stays as an escape hatch for unusual deployments.
 const _localnames = ['localhost', '127.0.0.1', '[::1]', '::1'];
 const _isLocal = _localnames.includes(window.location.hostname);
 const _defaultBase = _isLocal ? '' : window.location.origin;
+const _devBackendBase = 'http://localhost:8010';
 
 export let API = import.meta.env.VITE_API_URL || _defaultBase;
 
 const probe = async () => {
   const candidates = _isLocal
-    ? ['', 'http://localhost:8000', 'http://127.0.0.1:8000', 'http://[::1]:8000']
+    ? ['', _devBackendBase, 'http://127.0.0.1:8010', 'http://[::1]:8010']
     : [API];
   const bases = candidates.filter((b, i, all) => all.indexOf(b) === i); // de-dupe, pinned first
   for (const base of bases) {
@@ -49,6 +51,7 @@ export const authFetch = (url, opts = {}) => {
       try {
         localStorage.removeItem('arpis_token');
         localStorage.removeItem('arpis_role');
+        localStorage.removeItem('arpis_product');
       } catch {}
       window.dispatchEvent(new CustomEvent('arpis-session-expired'));
     }

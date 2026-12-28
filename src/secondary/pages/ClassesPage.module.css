@@ -1,0 +1,240 @@
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--jp-space-3);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: var(--jp-font-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.headIcon {
+  color: var(--jp-muted);
+  flex: 0 0 auto;
+}
+
+.inlineForm {
+  display: flex;
+  align-items: center;
+  gap: var(--jp-space-2);
+  flex-wrap: wrap;
+}
+
+.levelSelect {
+  width: 96px;
+}
+
+.armInput {
+  width: 84px;
+}
+
+.subjectNameInput {
+  width: 180px;
+}
+
+.classCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jp-space-3);
+  height: 100%;
+  background: var(--jp-surface);
+  transition: border-color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.classCard:hover {
+  border-color: var(--jp-border-strong);
+}
+
+.classMain {
+  min-width: 0;
+}
+
+.className {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--jp-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.classMeta {
+  font-size: 11.5px;
+  color: var(--jp-muted);
+}
+
+.classActions {
+  flex: 0 0 auto;
+}
+
+.teacherSelect {
+  width: 132px;
+}
+
+.teacherName {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--jp-muted);
+}
+
+.dangerIcon {
+  color: var(--jp-muted);
+}
+
+.dangerIcon:hover {
+  color: var(--jp-danger);
+  background: var(--jp-danger-soft);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jp-space-2);
+  margin-top: var(--jp-space-4);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-sm);
+  font-size: 12.5px;
+  background: var(--jp-surface);
+}
+
+.chipName {
+  font-weight: 500;
+  color: var(--jp-text);
+}
+
+.chipCode {
+  font-family: var(--jp-font-mono);
+  color: var(--jp-muted);
+}
+
+.coreBadge {
+  background: var(--jp-secondary-soft);
+  color: var(--jp-secondary);
+  border: 1px solid color-mix(in srgb, var(--jp-secondary) 28%, transparent);
+  font-family: var(--jp-font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mapForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.mapClassSelect {
+  width: 150px;
+}
+
+.mapSubjectSelect {
+  width: 190px;
+}
+
+.helper {
+  margin-top: var(--jp-space-3);
+  font-size: 11.5px;
+  color: var(--jp-muted);
+}
+
+@media (max-width: 480px) {
+  .teacherSelect {
+    width: 110px;
+  }
+  .subjectNameInput {
+    width: 100%;
+  }
+}
+
+/* ---- subject chips: edit / delete --------------------------------------- */
+.chipActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 2px;
+}
+
+/* ---- manage class arm modal --------------------------------------------- */
+.manageBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-3);
+}
+
+.manageMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.formTeacherRow {
+  padding-bottom: var(--jp-space-2);
+  border-bottom: 1px solid var(--jp-border);
+}
+
+.manageFormTeacher,
+.manageTeacher {
+  width: 220px;
+}
+
+.subjectCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--jp-text);
+}
+
+.addRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  padding-top: var(--jp-space-3);
+  border-top: 1px solid var(--jp-border);
+}
+
+.addSubjectSelect {
+  width: 220px;
+}
+
+.addTeacherSelect {
+  width: 220px;
+}
+
+.subjectForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-3);
+}
+
+@media (max-width: 520px) {
+  .manageFormTeacher,
+  .manageTeacher,
+  .addSubjectSelect,
+  .addTeacherSelect {
+    width: 100%;
+  }
+  .addRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

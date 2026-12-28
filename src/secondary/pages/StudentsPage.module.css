@@ -1,0 +1,304 @@
+.banner {
+  max-width: 900px;
+}
+
+.bannerText {
+  flex: 1;
+  min-width: 0;
+}
+
+.dismissBtn {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--jp-font-sans);
+  font-size: 12px;
+  text-decoration: underline;
+  opacity: 0.72;
+  cursor: pointer;
+}
+
+.dismissBtn:hover {
+  opacity: 1;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: var(--jp-space-5);
+}
+
+.search {
+  flex: 1 1 240px;
+  min-width: 220px;
+  max-width: 440px;
+}
+
+.classFilter {
+  width: 220px;
+}
+
+.sheet {
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface);
+  box-shadow: var(--jp-shadow-sm);
+  overflow: hidden;
+}
+
+.footer {
+  padding: 10px 16px;
+  border-top: 1px solid var(--jp-border);
+  background: var(--jp-surface-2);
+  font-size: 11.5px;
+  color: var(--jp-muted);
+}
+
+.loadMoreBar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--jp-border);
+  background: var(--jp-surface-2);
+}
+
+.loadMoreError {
+  font-size: 11.5px;
+  color: var(--jp-danger);
+}
+
+/* ---- grid cells ---------------------------------------------------------- */
+.admission {
+  font-family: var(--jp-font-mono);
+  font-size: 12.5px;
+  color: var(--jp-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.nameCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nameLink {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--jp-font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--jp-text);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: text-decoration-color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.nameLink:hover {
+  text-decoration-color: var(--jp-secondary);
+}
+
+.nameLink:focus-visible {
+  outline: 2px solid var(--jp-secondary);
+  outline-offset: 2px;
+  border-radius: var(--jp-radius-xs);
+}
+
+.statusTag {
+  flex: 0 0 auto;
+  font-family: var(--jp-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.capitalize {
+  text-transform: capitalize;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+  color: var(--jp-text-2);
+}
+
+.guardianCell {
+  min-width: 0;
+}
+
+.guardianName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guardianPhone {
+  font-size: 11.5px;
+  color: var(--jp-muted);
+}
+
+.dangerIcon:hover {
+  color: var(--jp-danger);
+  background: var(--jp-danger-soft);
+}
+
+.emptyActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ---- modal form ---------------------------------------------------------- */
+.guardianSection {
+  padding-top: var(--jp-space-4);
+  border-top: 1px solid var(--jp-border);
+}
+
+.sectionEyebrow {
+  margin-bottom: var(--jp-space-2);
+  font-family: var(--jp-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--jp-muted);
+}
+
+.modalHint {
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--jp-muted);
+}
+
+.credBox {
+  padding: 10px 16px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-surface-2);
+  font-family: var(--jp-font-mono);
+  font-size: 13.5px;
+  color: var(--jp-text);
+}
+
+.importNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface-2);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--jp-muted);
+}
+
+.importNoteIcon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--jp-secondary);
+}
+
+.fileInput {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--jp-border-strong);
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-surface);
+  font-family: var(--jp-font-sans);
+  font-size: 13px;
+  color: var(--jp-text);
+}
+
+.fileInput::file-selector-button {
+  margin-right: 10px;
+  padding: 5px 12px;
+  border: 1px solid var(--jp-border-strong);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-surface-3);
+  color: var(--jp-text);
+  font-family: var(--jp-font-sans);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.textLink {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--jp-font-sans);
+  font-size: 13px;
+  color: var(--jp-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--jp-secondary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.textLink:hover {
+  color: var(--jp-text);
+}
+
+.importResult {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-2);
+}
+
+.importErrors {
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface);
+  overflow: hidden;
+}
+
+.importRow {
+  font-family: var(--jp-font-mono);
+  font-size: 12.5px;
+}
+
+@media (max-width: 640px) {
+  .classFilter {
+    width: 100%;
+  }
+  .search {
+    max-width: none;
+  }
+}
+
+
+.mobileAdmission {
+  display: block;
+  margin-top: 1px;
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--jp-muted);
+}
+
+.bulkList {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+}
+
+.bulkList code {
+  font-family: var(--jp-font-mono);
+  font-size: 12px;
+  color: var(--jp-text);
+}

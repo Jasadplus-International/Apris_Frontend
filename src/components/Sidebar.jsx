@@ -1,54 +1,65 @@
-import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import {
-  LayoutDashboard, Users, ClipboardEdit, FileSpreadsheet,
-  ScrollText, Building2, UserPlus, BookOpen, Database,
-  Home, LogOut, ChevronDown, ShieldCheck, UserCog, Repeat2, LifeBuoy, X,
-} from 'lucide-react';
+  ActionIcon, Tooltip, useComputedColorScheme, useMantineColorScheme,
+} from '@mantine/core';
+import {
+  IconLayoutDashboard, IconUsers, IconClipboardText, IconFileSpreadsheet,
+  IconFileText, IconBuilding, IconUserPlus, IconBook, IconDatabase,
+  IconHome, IconLogout, IconSelector, IconShieldCheck, IconUserCog,
+  IconRepeat, IconLifebuoy, IconUserCircle, IconX, IconMoon, IconSun,
+} from '@tabler/icons-react';
 import { useInstitution, useInstitutionVersion, refreshInstitution } from '../lib/useInstitution';
 import { API, authFetch } from '../lib/api';
+import classes from './Sidebar.module.css';
 
 // Menus grouped by category — the labels double as plain-language descriptions
 // of what each cluster is for.
 const MENU_GROUPS = [
   { label: 'Records', items: [
-      { id: 'dashboard', label: 'Dashboard', hint: 'Overview', icon: LayoutDashboard },
-      { id: 'students', label: 'Student Registry', hint: 'Enrolment records', icon: Users },
-      { id: 'registration', label: 'Registration', hint: 'Course registration', icon: UserPlus },
-      { id: 'carryovers', label: 'Carry-overs', hint: 'Repeat tracking', icon: Repeat2 },
-      { id: 'results', label: 'Result Entry', hint: 'Scores & grades', icon: ClipboardEdit },
+      { id: 'dashboard', label: 'Dashboard', hint: 'Overview', icon: IconLayoutDashboard },
+      { id: 'students', label: 'Student Registry', hint: 'Enrolment records', icon: IconUsers },
+      { id: 'registration', label: 'Registration', hint: 'Course registration', icon: IconUserPlus },
+      { id: 'carryovers', label: 'Carry-overs', hint: 'Repeat tracking', icon: IconRepeat },
+      { id: 'results', label: 'Result Entry', hint: 'Scores & grades', icon: IconClipboardText },
   ]},
   { label: 'Reports', items: [
-      { id: 'broadsheet', label: 'BroadSheet Mgr', hint: 'Official reports', icon: FileSpreadsheet },
-      { id: 'transcript', label: 'Transcripts', hint: 'Per student', icon: ScrollText },
+      { id: 'broadsheet', label: 'BroadSheet Mgr', hint: 'Official reports', icon: IconFileSpreadsheet },
+      { id: 'transcript', label: 'Transcripts', hint: 'Per student', icon: IconFileText },
   ]},
   { label: 'Setup', items: [
-      { id: 'departments', label: 'Departments', hint: 'Configure', icon: Building2 },
-      { id: 'courses', label: 'Courses', hint: 'Catalogue', icon: BookOpen },
-      { id: 'institution', label: 'Institution', hint: 'Workbook / .mdb import', icon: Database },
+      { id: 'departments', label: 'Departments', hint: 'Configure', icon: IconBuilding },
+      { id: 'courses', label: 'Courses', hint: 'Catalogue', icon: IconBook },
+      { id: 'institution', label: 'Institution', hint: 'Workbook / .mdb import', icon: IconDatabase },
   ]},
 ];
 
-const MANAGE_ROLES = ['Admin', 'Developer'];
+// lowercase — role checks below compare case-insensitively, so 'Admin'/'ADMIN'
+// casing on the token can never hide or show a menu wrongly
+const MANAGE_ROLES = ['admin', 'developer'];
 const ADMIN_GROUP = { label: 'Administration', items: [
-  { id: 'users', label: 'User accounts', hint: 'Staff access', icon: UserCog },
+  { id: 'users', label: 'User accounts', hint: 'Staff access', icon: IconUserCog },
 ]};
 const OPERATOR_GROUP = { label: 'Platform', items: [
-  { id: 'approvals', label: 'Approvals', hint: 'New institutions', icon: ShieldCheck },
+  { id: 'approvals', label: 'Approvals', hint: 'New institutions', icon: IconShieldCheck },
 ]};
 const SUPPORT_GROUP = { label: 'Support', items: [
-  { id: 'help', label: 'Help guide', hint: 'How to use ARPIS', icon: LifeBuoy },
+  { id: 'help', label: 'Help guide', hint: 'How to use ARPIS', icon: IconLifebuoy },
+  { id: 'account', label: 'My account', hint: 'Password & two-factor', icon: IconUserCircle },
 ]};
 
-export default function Sidebar({ setActivePage, activePage, setSlipData, onSignOut, menuOpen, onCloseMenu }) {
+export default function Sidebar({ setActivePage, activePage, onSignOut, onHome, menuOpen, onCloseMenu }) {
   const inst = useInstitution();
   useInstitutionVersion(); // re-render on institution change
+  const computedScheme = useComputedColorScheme('light');
+  const { setColorScheme } = useMantineColorScheme();
+  const isDark = computedScheme === 'dark';
 
   const isSuperAdmin = (() => {
-    try { return localStorage.getItem('arpis_role') === 'SUPERADMIN'; } catch { return false; }
+    try { return (localStorage.getItem('arpis_role') || '').toLowerCase() === 'superadmin'; } catch { return false; }
   })();
   const myRole = (() => {
-    try { return localStorage.getItem('arpis_role') || ''; } catch { return ''; }
+    try { return (localStorage.getItem('arpis_role') || '').toLowerCase(); } catch { return ''; }
   })();
 
   // compose the groups for this role
@@ -62,11 +73,20 @@ export default function Sidebar({ setActivePage, activePage, setSlipData, onSign
     onCloseMenu?.();
   };
 
+  // The brand and "Home page" leave the console for the public product page.
+  // (Previously they set activePage="landing", which is not a console page and
+  // fell through to the "Page not found" pane.)
+  const goHome = () => {
+    onCloseMenu?.();
+    if (onHome) onHome();
+    else nav('landing');
+  };
+
   const [profiles, setProfiles] = useState([]);
   const [switching, setSwitching] = useState(false);
 
   useEffect(() => {
-    if (!isSuperAdmin) return; // university accounts: never fetch the platform roster
+    if (!isSuperAdmin) return undefined; // university accounts: never fetch the platform roster
     const load = () =>
       authFetch(`${API}/api/database/profiles`)
         .then((r) => (r.ok ? r.json() : []))
@@ -99,88 +119,89 @@ export default function Sidebar({ setActivePage, activePage, setSlipData, onSign
   };
 
   return (
-    <aside className={`fixed md:static inset-y-0 left-0 z-50 w-[262px] shrink-0 bg-ink text-white flex flex-col h-screen
-      transition-transform duration-200 md:translate-x-0 ${menuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-      {/* drawer close (mobile only) */}
-      <button
+    <aside
+      className={`${classes.sidebar} ${menuOpen ? '' : classes.closed}`}
+      aria-label="Main navigation"
+    >
+      <ActionIcon
+        className={classes.closeButton}
         onClick={onCloseMenu}
         aria-label="Close menu"
-        className="md:hidden absolute right-3 top-3 p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10"
+        variant="subtle"
+        color="gray"
+        size="md"
       >
-        <X size={17} />
-      </button>
+        <IconX size={17} />
+      </ActionIcon>
 
       {/* Brand */}
-      <div className="px-6 pt-6 pb-4 border-b border-white/10 pr-10 md:pr-6">
+      <div className={classes.brand}>
         <button
-          onClick={() => nav('landing')}
+          type="button"
+          onClick={goHome}
           title="Back to the home page"
-          className="w-full text-left"
+          className={classes.brandButton}
         >
-          <div className="flex items-center gap-3">
-            {inst.logo_url ? (
-              <img src={`${API}${inst.logo_url}`} alt="Institution logo" className="w-10 h-10 rounded-lg object-contain bg-white/95 p-0.5" />
-            ) : (
-              <div className="w-9 h-9 rounded-lg bg-seal grid place-items-center">
-                <span className="font-display font-bold text-lg leading-none">A</span>
-              </div>
-            )}
-            <div className="min-w-0">
-              <div className="font-display text-[16px] font-semibold tracking-tight leading-tight truncate">{inst.display_name || 'ARPIS'}</div>
-              <div className="text-[9.5px] tracking-[0.2em] text-white/45 mt-0.5 font-mono uppercase">ARPIS by JasadPlus</div>
-            </div>
-          </div>
+          {inst.logo_src ? (
+            <img src={inst.logo_src} alt="Institution logo" className={classes.logo} />
+          ) : (
+            <span className={classes.logoFallback} aria-hidden="true">A</span>
+          )}
+          <span className={classes.brandText}>
+            <span className={classes.brandName}>{inst.display_name || 'ARPIS'}</span>
+            <span className={classes.brandSub}>ARPIS by JasadPlus</span>
+          </span>
         </button>
 
         {/* Platform switcher — SUPERADMIN only; universities never see other institutions */}
         {isSuperAdmin && profiles.length > 1 && (
-          <div className="relative mt-3">
+          <div className={classes.switcher}>
             <select
               value={inst.code || profiles.find((p) => p.active)?.code || ''}
               onChange={(e) => switchInstitution(e.target.value)}
               disabled={switching}
-              className="w-full appearance-none rounded-lg bg-ink-2 border border-white/10 hover:border-white/25 text-[12px] text-white/80 pl-3 pr-8 py-2 cursor-pointer outline-none focus:border-brass"
+              aria-label="Switch institution"
+              className={classes.switcherSelect}
             >
               {profiles.map((p) => (
-                <option key={p.code} value={p.code} className="bg-ink-2">
+                <option key={p.code} value={p.code}>
                   {p.display_name}{p.active ? '  ✓' : ''}
                 </option>
               ))}
             </select>
-            <ChevronDown size={13} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40" />
+            <IconSelector size={14} className={classes.switcherIcon} />
           </div>
         )}
       </div>
 
       {/* Grouped nav */}
-      <nav className="flex-1 px-3 pt-4 pb-2 space-y-4 overflow-y-auto">
+      <nav className={classes.nav}>
         {groups.map((group) => (
           <div key={group.label}>
-            <div className="px-3 pb-1.5 text-[9.5px] font-mono tracking-[0.22em] uppercase text-white/30 select-none">
-              {group.label}
-            </div>
-            <div className="space-y-1">
+            <div className={classes.groupLabel}>{group.label}</div>
+            <div className={classes.groupItems}>
               {group.items.map((item) => {
                 const active = activePage === item.id;
+                const Icon = item.icon;
                 return (
                   <button
                     key={item.id}
+                    type="button"
                     onClick={() => nav(item.id)}
-                    className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
-                      active ? 'text-white' : 'text-white/55 hover:text-white hover:bg-white/5'
-                    }`}
+                    aria-current={active ? 'page' : undefined}
+                    className={`${classes.item} ${active ? classes.itemActive : ''}`}
                   >
                     {active && (
                       <motion.span
                         layoutId="nav-active"
-                        className="absolute inset-0 rounded-lg bg-white/10"
-                        transition={{ type: 'spring', bounce: 0.2, duration: 0.45 }}
+                        className={classes.activePill}
+                        transition={{ type: 'spring', bounce: 0.18, duration: 0.42 }}
                       />
                     )}
-                    <item.icon size={17.5} strokeWidth={2} className={`relative z-10 transition-colors ${active ? 'text-brass' : ''}`} />
-                    <span className="relative z-10 flex-1 min-w-0">
-                      <span className="block text-[13.5px] font-medium leading-tight">{item.label}</span>
-                      <span className={`block text-[10.5px] leading-tight mt-px ${active ? 'text-white/45' : 'text-white/25'}`}>{item.hint}</span>
+                    <Icon size={17.5} stroke={2} className={classes.itemIcon} />
+                    <span className={classes.itemBody}>
+                      <span className={classes.itemLabel}>{item.label}</span>
+                      <span className={classes.itemHint}>{item.hint}</span>
                     </span>
                   </button>
                 );
@@ -191,35 +212,45 @@ export default function Sidebar({ setActivePage, activePage, setSlipData, onSign
       </nav>
 
       {/* Home / Log out */}
-      <div className="px-3 pb-3 space-y-1">
-        <button
-          onClick={() => nav('landing')}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/55 hover:text-white hover:bg-white/5 transition-colors"
-        >
-          <Home size={17} strokeWidth={2} />
-          <span className="text-[13px] font-medium">Home page</span>
+      <div className={classes.footerNav}>
+        <button type="button" onClick={goHome} className={classes.utilityItem}>
+          <IconHome size={17} stroke={2} />
+          <span>Home page</span>
         </button>
         <button
+          type="button"
           onClick={() => {
             try {
               localStorage.removeItem('arpis_token');
               localStorage.removeItem('arpis_role');
-            } catch {}
+            } catch { /* no storage */ }
             onCloseMenu?.();
             onSignOut?.();
           }}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/55 hover:text-[#ff8f94] hover:bg-white/5 transition-colors"
+          className={`${classes.utilityItem} ${classes.danger}`}
         >
-          <LogOut size={17} strokeWidth={2} />
-          <span className="text-[13px] font-medium">Log out</span>
+          <IconLogout size={17} stroke={2} />
+          <span>Log out</span>
         </button>
       </div>
 
       {/* Footer */}
-      <div className="px-5 pb-5 pt-3 border-t border-white/10 text-[10.5px] text-white/35 leading-relaxed">
-        <div className="font-mono tracking-wide uppercase text-white/45">{inst.caps_name || 'ARPIS'}</div>
-        <div className="mt-2 text-white/40">ARPIS is a product of</div>
-        <div className="text-white/55 font-medium">JasadPlus Services International</div>
+      <div className={classes.footer}>
+        <div className={classes.footerThemeRow}>
+          <span className={classes.footerCaps}>{inst.caps_name || 'ARPIS'}</span>
+          <Tooltip label={isDark ? 'Switch to light mode' : 'Switch to dark mode'} position="right">
+            <ActionIcon
+              className={classes.themeToggle}
+              size="sm"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={() => setColorScheme(isDark ? 'light' : 'dark')}
+            >
+              {isDark ? <IconSun size={14} /> : <IconMoon size={14} />}
+            </ActionIcon>
+          </Tooltip>
+        </div>
+        <div>ARPIS is a product of</div>
+        <div><strong>JasadPlus Services International</strong></div>
       </div>
     </aside>
   );

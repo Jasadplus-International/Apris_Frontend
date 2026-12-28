@@ -1,0 +1,268 @@
+/* Review & Publishing — the exam officer's desk. Status tabs, batch cards and
+   their actions; the return note uses the shared Modal. */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-3);
+}
+
+/* ---- status tabs --------------------------------------------------------- */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jp-space-2);
+  margin-bottom: var(--jp-space-5);
+}
+
+.tab {
+  padding: 8px 16px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-pill);
+  background: var(--jp-surface);
+  color: var(--jp-muted);
+  font-family: var(--jp-font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    background-color var(--jp-dur-fast) var(--jp-ease-standard),
+    border-color var(--jp-dur-fast) var(--jp-ease-standard),
+    color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.tab:hover {
+  color: var(--jp-text);
+  border-color: var(--jp-border-strong);
+}
+
+.tabActive,
+.tabActive:hover {
+  background: var(--jp-surface-inverse);
+  border-color: var(--jp-surface-inverse);
+  color: var(--jp-brand-contrast);
+}
+
+/* ---- banner -------------------------------------------------------------- */
+.dismiss {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  text-decoration: underline;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.dismiss:hover {
+  opacity: 1;
+}
+
+/* ---- batch card ---------------------------------------------------------- */
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jp-space-3);
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-pill);
+  background: var(--jp-surface-3);
+  color: var(--jp-text-2);
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.toneInfo {
+  border-color: color-mix(in srgb, var(--jp-info) 28%, transparent);
+  background: var(--jp-info-soft);
+  color: var(--jp-info);
+}
+
+.toneWarning {
+  border-color: color-mix(in srgb, var(--jp-warning) 30%, transparent);
+  background: var(--jp-warning-soft);
+  color: var(--jp-warning);
+}
+
+.toneSuccess {
+  border-color: color-mix(in srgb, var(--jp-success) 28%, transparent);
+  background: var(--jp-success-soft);
+  color: var(--jp-success);
+}
+
+.toneDanger {
+  border-color: color-mix(in srgb, var(--jp-danger) 28%, transparent);
+  background: var(--jp-danger-soft);
+  color: var(--jp-danger);
+}
+
+.subject {
+  font-family: var(--jp-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.meta {
+  font-size: 13px;
+  color: var(--jp-muted);
+}
+
+.marks {
+  margin-left: auto;
+  font-family: var(--jp-font-mono);
+  font-size: 12px;
+  color: var(--jp-muted);
+}
+
+@media (max-width: 560px) {
+  .marks {
+    margin-left: 0;
+  }
+}
+
+.byline {
+  margin-top: var(--jp-space-2);
+  font-size: 12px;
+  color: var(--jp-muted);
+}
+
+.byline b {
+  color: var(--jp-text-2);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: var(--jp-space-3);
+}
+
+.approvedNote {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--jp-success);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--jp-muted);
+}
+
+/* ---- return note field --------------------------------------------------- */
+.textarea {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  font-family: var(--jp-font-sans);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--jp-text);
+  background: var(--jp-surface);
+  border: 1px solid var(--jp-border-strong);
+  border-radius: var(--jp-radius-md);
+  resize: vertical;
+  transition:
+    border-color var(--jp-dur-fast) var(--jp-ease-standard),
+    box-shadow var(--jp-dur-fast) var(--jp-ease-standard);
+}
+
+.textarea:focus {
+  outline: none;
+  border-color: var(--jp-brand);
+  box-shadow: var(--jp-shadow-focus);
+}
+
+.textarea::placeholder {
+  color: var(--jp-faint);
+}
+
+/* ---- read-only marks drawer --------------------------------------------- */
+.marksWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-3);
+}
+
+.marksMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jp-space-3);
+  font-size: 12px;
+  color: var(--jp-muted);
+}
+
+.marksScroll {
+  overflow-x: auto;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+}
+
+.marksTable {
+  min-width: 640px;
+}
+
+.marksTable th {
+  font-family: var(--jp-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jp-muted);
+  white-space: nowrap;
+}
+
+.maxLabel {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--jp-faint);
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.student {
+  font-weight: 600;
+  color: var(--jp-text);
+  white-space: nowrap;
+}
+
+.admission {
+  font-family: var(--jp-font-mono);
+  font-size: 11.5px;
+  color: var(--jp-muted);
+  white-space: nowrap;
+}
+
+.total {
+  font-weight: 700;
+  color: var(--jp-text);
+}
+
+.marksActions {
+  padding-top: var(--jp-space-2);
+  border-top: 1px solid var(--jp-border);
+}

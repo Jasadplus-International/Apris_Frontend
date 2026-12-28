@@ -1,0 +1,218 @@
+.noteText {
+  font-size: 13.5px;
+}
+
+.loading {
+  padding: 32px 0;
+}
+
+/* ---- two-factor card ----------------------------------------------------- */
+.mfaTitle {
+  margin: 0 0 4px;
+  font-family: var(--jp-font-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.mfaCopy {
+  margin: 0 0 var(--jp-space-4);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--jp-muted);
+}
+
+.enabledStamp {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--jp-success-soft);
+  border-radius: var(--jp-radius-xs);
+  vertical-align: middle;
+  font-family: var(--jp-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--jp-success);
+}
+
+.mfaNarrow {
+  max-width: 320px;
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--jp-muted);
+}
+
+.codeInput {
+  font-family: var(--jp-font-mono);
+  font-size: 16px;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+.qrStack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jp-space-4);
+}
+
+.qrImage {
+  padding: 8px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-surface);
+}
+
+.secretWrap {
+  width: 100%;
+  max-width: 320px;
+  text-align: center;
+}
+
+.secretLabel {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--jp-muted);
+}
+
+.secretValue {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-surface-2);
+  font-family: var(--jp-font-mono);
+  font-size: 13px;
+  color: var(--jp-text);
+  word-break: break-all;
+  user-select: all;
+}
+
+.shieldOn {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--jp-success);
+}
+
+.shieldOff {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--jp-muted);
+}
+
+.mfaError {
+  font-size: 12.5px;
+}
+
+/* ---- accounts grid ------------------------------------------------------- */
+.gridWrap {
+  overflow: hidden;
+  margin-bottom: var(--jp-space-6);
+}
+
+.username {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--jp-text);
+}
+
+.roleHint {
+  font-size: 11px;
+  color: var(--jp-muted);
+}
+
+.email {
+  font-size: 12.5px;
+  color: var(--jp-muted);
+}
+
+/* ---- drawers and add form ------------------------------------------------ */
+.drawer {
+  margin-bottom: var(--jp-space-6);
+  padding: var(--jp-space-6);
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface);
+}
+
+.drawerTitle {
+  margin: 0 0 4px;
+  font-family: var(--jp-font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.drawerCopy {
+  margin: 0 0 var(--jp-space-4);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--jp-muted);
+}
+
+.drawerRow {
+  max-width: 640px;
+}
+
+.drawerInput {
+  flex: 1 1 240px;
+  max-width: 320px;
+}
+
+.mono {
+  font-family: var(--jp-font-mono);
+}
+
+.addForm {
+  max-width: 960px;
+  padding: var(--jp-space-6);
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface);
+}
+
+.addIcon {
+  flex: 0 0 auto;
+  color: var(--jp-info);
+}
+
+.addCopy {
+  margin: 0 0 var(--jp-space-5);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--jp-muted);
+}
+
+.addGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .addGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 200px auto;
+    align-items: end;
+  }
+}
+
+.addBtnWrap {
+  align-self: end;
+}
+
+.footerNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--jp-space-7);
+  font-size: 12px;
+  color: var(--jp-muted);
+}

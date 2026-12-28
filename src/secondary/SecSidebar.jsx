@@ -1,46 +1,55 @@
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import {
-  LayoutDashboard, Users, Layers, CalendarRange, ClipboardEdit, ClipboardCheck,
-  Award, UserCog, Settings2, LogOut, School, X, ChevronRight, Star, CalendarCheck,
-  GraduationCap,
-} from 'lucide-react';
+  ActionIcon, Tooltip, useComputedColorScheme, useMantineColorScheme,
+} from '@mantine/core';
+import {
+  IconLayoutDashboard, IconUsers, IconStack2, IconCalendarEvent, IconClipboardText,
+  IconClipboardCheck, IconAward, IconUserCog, IconAdjustments, IconLogout, IconSchool,
+  IconX, IconStar, IconCalendarCheck, IconUserCircle,
+  IconMoon, IconSun, IconHistory, IconRobot, IconCash,
+} from '@tabler/icons-react';
 import { useInstitution } from '../lib/useInstitution';
-import { API as API_BASE } from '../lib/api';
+import classes from '../components/Sidebar.module.css';
 
 // Secondary school menu. Items with soon: true ship with upcoming releases —
 // shown but inert, so the shape of the product is visible before every page lands.
 const STUDENT_MENU = { label: 'My School', items: [
-  { id: 'portal', label: 'My Results', hint: 'Published reports', icon: Award },
+  { id: 'portal', label: 'My Results', hint: 'Published reports', icon: IconAward },
 ]};
 
 const MENU_GROUPS = [
   { label: 'Records', items: [
-    { id: 'dashboard', label: 'Dashboard', hint: 'Overview', icon: LayoutDashboard },
-    { id: 'students', label: 'Student Registry', hint: 'Enrolment records', icon: Users },
-    { id: 'attendance', label: 'Attendance', hint: 'Daily register', icon: CalendarCheck },
+    { id: 'dashboard', label: 'Dashboard', hint: 'Overview', icon: IconLayoutDashboard },
+    { id: 'students', label: 'Student Registry', hint: 'Enrolment records', icon: IconUsers },
+    { id: 'attendance', label: 'Attendance', hint: 'Daily register', icon: IconCalendarCheck },
   ]},
   { label: 'Academics', items: [
-    { id: 'classes', label: 'Classes & Subjects', hint: 'Class arms & mapping', icon: Layers },
-    { id: 'sessions', label: 'Sessions & Terms', hint: 'Academic calendar', icon: CalendarRange },
+    { id: 'classes', label: 'Classes & Subjects', hint: 'Class arms & mapping', icon: IconStack2 },
+    { id: 'sessions', label: 'Sessions & Terms', hint: 'Academic calendar', icon: IconCalendarEvent },
   ]},
   { label: 'Results', items: [
-    { id: 'scores', label: 'Score Entry', hint: 'CA & exam marks', icon: ClipboardEdit },
-    { id: 'conventions', label: 'Affective & Remarks', hint: 'Ratings & attendance', icon: Star, staffGate: true },
-    { id: 'review', label: 'Review & Publishing', hint: 'Exam officer', icon: ClipboardCheck, officersOnly: true },
-    { id: 'reportcards', label: 'Report Cards', hint: 'Publish & print', icon: Award, adminsOnly: true },
+    { id: 'scores', label: 'Score Entry', hint: 'CA & exam marks', icon: IconClipboardText },
+    { id: 'conventions', label: 'Affective & Remarks', hint: 'Ratings & attendance', icon: IconStar, staffGate: true },
+    { id: 'review', label: 'Review & Publishing', hint: 'Exam officer', icon: IconClipboardCheck, officersOnly: true },
+    { id: 'reportcards', label: 'Report Cards', hint: 'Publish & print', icon: IconAward, adminsOnly: true },
   ]},
   { label: 'Administration', items: [
-    { id: 'promotion', label: 'Promotion', hint: 'End of session', icon: GraduationCap, adminsOnly: true },
-    { id: 'staff', label: 'Staff & Teachers', hint: 'Records & reporting lines', icon: UserCog, adminsOnly: true },
-    { id: 'settings', label: 'Settings', hint: 'Ranking & promotion', icon: Settings2, adminsOnly: true },
+    { id: 'promotion', label: 'Promotion', hint: 'End of session', icon: IconSchool, adminsOnly: true },
+    { id: 'staff', label: 'Staff & Teachers', hint: 'Records & reporting lines', icon: IconUserCog, adminsOnly: true },
+    { id: 'audit', label: 'Audit Trail', hint: 'Who changed what', icon: IconHistory, adminsOnly: true },
+    { id: 'fees', label: 'Fees & Balances', hint: 'Schedule & payments', icon: IconCash, adminsOnly: true },
+    { id: 'agents', label: 'AI Agents', hint: 'Build & run', icon: IconRobot, adminsOnly: true },
+    { id: 'settings', label: 'Settings', hint: 'Ranking & promotion', icon: IconAdjustments, adminsOnly: true },
   ]},
 ];
-
-const RED = '#c8282c';
 
 export default function SecSidebar({ activePage, setActivePage, menuOpen, onCloseMenu, onSignOut }) {
   const inst = useInstitution();
   const myRole = (() => { try { return localStorage.getItem('arpis_role') || ''; } catch { return ''; } })();
+  const isStudentRole = myRole === 'Student' || myRole === 'Parent';
+  const computedScheme = useComputedColorScheme('light');
+  const { setColorScheme } = useMantineColorScheme();
+  const isDark = computedScheme === 'dark';
 
   const nav = (id, disabled) => {
     if (disabled) return;
@@ -48,115 +57,103 @@ export default function SecSidebar({ activePage, setActivePage, menuOpen, onClos
     onCloseMenu?.();
   };
 
-  return (
-    <aside className={`fixed md:static inset-y-0 left-0 z-50 w-[262px] shrink-0 bg-ink text-white flex flex-col h-screen
-      transition-transform duration-200 md:translate-x-0 ${menuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+  const renderItem = (item) => {
+    const active = activePage === item.id;
+    const Icon = item.icon;
+    return (
       <button
+        key={item.id}
+        type="button"
+        onClick={() => nav(item.id, item.soon)}
+        disabled={item.soon}
+        title={item.soon ? 'Arriving in an upcoming release' : undefined}
+        aria-current={active ? 'page' : undefined}
+        className={`${classes.item} ${active ? classes.itemActive : ''} ${active ? classes.secondaryActive : ''} ${item.soon ? classes.itemSoon : ''}`}
+      >
+        {active && !item.soon && (
+          <motion.span
+            layoutId="secnav-active"
+            className={classes.activePill}
+            transition={{ type: 'spring', bounce: 0.18, duration: 0.42 }}
+          />
+        )}
+        <Icon size={17.5} stroke={2} className={classes.itemIcon} />
+        <span className={classes.itemBody}>
+          <span className={classes.itemLabel}>{item.label}</span>
+          <span className={classes.itemHint}>{item.hint}</span>
+        </span>
+        {item.soon && <span className={classes.soonTag}>soon</span>}
+      </button>
+    );
+  };
+
+  return (
+    <aside
+      className={`${classes.sidebar} ${menuOpen ? '' : classes.closed}`}
+      aria-label="Main navigation"
+    >
+      <ActionIcon
+        className={classes.closeButton}
         onClick={onCloseMenu}
         aria-label="Close menu"
-        className="md:hidden absolute right-3 top-3 p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10"
+        variant="subtle"
+        color="gray"
+        size="md"
       >
-        <X size={17} />
-      </button>
+        <IconX size={17} />
+      </ActionIcon>
 
       {/* Brand — the school, on the Secondary product */}
-      <div className="px-6 pt-6 pb-4 border-b border-white/10 pr-10 md:pr-6">
-        <div className="flex items-center gap-3">
-          {inst?.logo_url ? (
-            <img src={`${API_BASE}${inst.logo_url}`} alt="School logo" className="w-10 h-10 rounded-lg object-contain bg-white/95 p-0.5" />
+      <div className={classes.brand}>
+        <div className={classes.brandButton} role="img" aria-label={inst?.display_name || 'ARPIS Secondary'}>
+          {inst?.logo_src ? (
+            <img src={inst.logo_src} alt="School logo" className={classes.logo} />
           ) : (
-            <div className="w-9 h-9 rounded-lg grid place-items-center" style={{ background: RED }}>
-              <School size={17} strokeWidth={2} />
-            </div>
+            <span className={`${classes.logoFallback} ${classes.secondaryLogo}`} aria-hidden="true">
+              <IconSchool size={19} stroke={2} />
+            </span>
           )}
-          <div className="min-w-0">
-            <div className="font-display text-[16px] font-semibold tracking-tight leading-tight truncate">
-              {inst?.display_name || 'ARPIS Secondary'}
-            </div>
-            <div className="text-[9.5px] tracking-[0.2em] text-white/45 mt-0.5 font-mono uppercase">ARPIS Secondary</div>
-          </div>
+          <span className={classes.brandText}>
+            <span className={classes.brandName}>{inst?.display_name || 'ARPIS Secondary'}</span>
+            <span className={classes.brandSub}>ARPIS Secondary</span>
+          </span>
         </div>
       </div>
 
       {/* Grouped nav */}
-      <nav className="flex-1 px-3 pt-4 pb-2 space-y-4 overflow-y-auto">
-        {(myRole === 'Student' || myRole === 'Parent') && [STUDENT_MENU].map((group) => (
+      <nav className={classes.nav}>
+        {isStudentRole && [STUDENT_MENU].map((group) => (
           <div key={group.label}>
-            <div className="px-3 pb-1.5 text-[9.5px] font-mono tracking-[0.22em] uppercase text-white/30 select-none">
-              {group.label}
-            </div>
-            <div className="space-y-1">
-              {group.items.map((item) => (
-                <button key={item.id} onClick={() => nav(item.id)}
-                  className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
-                    activePage === 'portal' ? 'text-white' : 'text-white/55 hover:text-white hover:bg-white/5'}`}>
-                  {activePage === 'portal' && (
-                    <motion.span layoutId="secnav-active" className="absolute inset-0 rounded-lg bg-white/10"
-                      transition={{ type: 'spring', bounce: 0.2, duration: 0.45 }} />
-                  )}
-                  <item.icon size={17.5} strokeWidth={2} className="relative z-10 text-[#ff9ea2]" />
-                  <span className="relative z-10 flex-1 min-w-0">
-                    <span className="block text-[13.5px] font-medium leading-tight">{item.label}</span>
-                    <span className="block text-[10.5px] leading-tight mt-px text-white/25">{item.hint}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
+            <div className={classes.groupLabel}>{group.label}</div>
+            <div className={classes.groupItems}>{group.items.map(renderItem)}</div>
           </div>
         ))}
-        {myRole !== 'Student' && myRole !== 'Parent' && MENU_GROUPS.map((group) => (
+        {!isStudentRole && MENU_GROUPS.map((group) => (
           <div key={group.label}>
-            <div className="px-3 pb-1.5 text-[9.5px] font-mono tracking-[0.22em] uppercase text-white/30 select-none">
-              {group.label}
-            </div>
-            <div className="space-y-1">
-              {group.items.filter((item) => (!item.officersOnly
-                || ['ExamOfficer', 'SchoolAdmin'].includes(myRole))
-                && (!item.adminsOnly || myRole === 'SchoolAdmin')
-                && (!item.staffGate || myRole !== 'Student')).map((item) => {
-                const active = activePage === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => nav(item.id, item.soon)}
-                    disabled={item.soon}
-                    title={item.soon ? 'Arriving in an upcoming release' : undefined}
-                    className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
-                      item.soon ? 'opacity-40 cursor-not-allowed'
-                      : active ? 'text-white' : 'text-white/55 hover:text-white hover:bg-white/5'}`}
-                  >
-                    {active && !item.soon && (
-                      <motion.span
-                        layoutId="secnav-active"
-                        className="absolute inset-0 rounded-lg bg-white/10"
-                        transition={{ type: 'spring', bounce: 0.2, duration: 0.45 }}
-                      />
-                    )}
-                    <item.icon size={17.5} strokeWidth={2} className={`relative z-10 transition-colors ${active && !item.soon ? 'text-[#ff9ea2]' : ''}`} />
-                    <span className="relative z-10 flex-1 min-w-0">
-                      <span className="block text-[13.5px] font-medium leading-tight">{item.label}</span>
-                      <span className={`block text-[10.5px] leading-tight mt-px ${active ? 'text-white/45' : 'text-white/25'}`}>{item.hint}</span>
-                    </span>
-                    {item.soon && (
-                      <span className="relative z-10 text-[8.5px] font-mono tracking-[0.14em] uppercase text-white/35 border border-white/15 rounded px-1.5 py-0.5">soon</span>
-                    )}
-                  </button>
-                );
-              })}
+            <div className={classes.groupLabel}>{group.label}</div>
+            <div className={classes.groupItems}>
+              {group.items
+                .filter((item) => (!item.officersOnly
+                  || ['ExamOfficer', 'SchoolAdmin'].includes(myRole))
+                  && (!item.adminsOnly || myRole === 'SchoolAdmin')
+                  && (!item.staffGate || myRole !== 'Student'))
+                .map(renderItem)}
             </div>
           </div>
         ))}
       </nav>
 
       {/* Role + sign out */}
-      <div className="px-3 pb-3 space-y-1">
-        {myRole !== 'Student' && myRole !== 'Parent' && (
-          <div className="px-3 py-2 text-[11px] text-white/40 flex items-center gap-2">
-            <ChevronRight size={12} className="text-white/25" />
-            Signed in as <b className="text-white/60 font-medium">{myRole === 'SchoolAdmin' ? 'School Administrator' : myRole || 'staff'}</b>
+      <div className={classes.footerNav}>
+        {!isStudentRole && (
+          <div className={classes.roleLine}>
+            <IconUserCircle size={13} />
+            Signed in as
+            <b>{myRole === 'SchoolAdmin' ? 'School Administrator' : myRole || 'staff'}</b>
           </div>
         )}
         <button
+          type="button"
           onClick={() => {
             try {
               localStorage.removeItem('arpis_token');
@@ -166,17 +163,29 @@ export default function SecSidebar({ activePage, setActivePage, menuOpen, onClos
             onCloseMenu?.();
             onSignOut?.();
           }}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/55 hover:text-[#ff8f94] hover:bg-white/5 transition-colors"
+          className={`${classes.utilityItem} ${classes.danger}`}
         >
-          <LogOut size={17} strokeWidth={2} />
-          <span className="text-[13px] font-medium">Log out</span>
+          <IconLogout size={17} stroke={2} />
+          <span>Log out</span>
         </button>
       </div>
 
-      <div className="px-5 pb-5 pt-3 border-t border-white/10 text-[10.5px] text-white/35 leading-relaxed">
-        <div className="font-mono tracking-wide uppercase text-white/45">ARPIS SECONDARY</div>
-        <div className="mt-2 text-white/40">A product of</div>
-        <div className="text-white/55 font-medium">JasadPlus Services International</div>
+      <div className={classes.footer}>
+        <div className={classes.footerThemeRow}>
+          <span className={classes.footerCaps}>ARPIS Secondary</span>
+          <Tooltip label={isDark ? 'Switch to light mode' : 'Switch to dark mode'} position="right">
+            <ActionIcon
+              className={classes.themeToggle}
+              size="sm"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={() => setColorScheme(isDark ? 'light' : 'dark')}
+            >
+              {isDark ? <IconSun size={14} /> : <IconMoon size={14} />}
+            </ActionIcon>
+          </Tooltip>
+        </div>
+        <div>A product of</div>
+        <div><strong>JasadPlus Services International</strong></div>
       </div>
     </aside>
   );

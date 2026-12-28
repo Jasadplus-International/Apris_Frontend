@@ -1,22 +1,49 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowLeft, Building2, CheckCircle2, Loader2, Lock, User, Mail, School } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Button, Checkbox, PasswordInput, SimpleGrid, TextInput } from '@mantine/core';
+import {
+  IconArrowLeft as ArrowLeft,
+  IconBuilding as Building2,
+  IconCircleCheck as CheckCircle2,
+  IconLock as Lock,
+  IconMail as Mail,
+  IconSchool as School,
+  IconShieldCheck as ShieldCheck,
+  IconUser as User,
+} from '@tabler/icons-react';
 import { API, APIReady } from '../lib/api';
 import jpLogoWhite from '../assets/jasadplus_logo_white.png';
+import auth from './SignIn.module.css';
+import classes from './RegisterInstitution.module.css';
 
-const RED = '#c8282c';
-const BLUE_DEEP = '#1b3a6b';
-const BLUE = '#2c5697';
+const accentButton = {
+  root: {
+    '--button-bg': 'var(--action)',
+    '--button-hover': 'var(--action-hover)',
+    '--button-color': 'var(--inverse-text)',
+    height: '50px',
+    borderRadius: 0,
+    fontWeight: 600,
+    fontSize: '15px',
+  },
+};
 
-export default function RegisterInstitution({ onDone, onBack }) {
+const fieldClassNames = { label: auth.inputLabel, input: auth.input };
+
+export default function RegisterInstitution({ onDone, onBack, onOpenDoc }) {
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [email, setEmail] = useState('');
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
+
+  useEffect(() => {
+    document.body.classList.add('arpis-public');
+    return () => document.body.classList.remove('arpis-public');
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -37,7 +64,7 @@ export default function RegisterInstitution({ onDone, onBack }) {
       if (!r.ok) { setError(data.detail || 'Registration could not be submitted.'); return; }
       setDone(data);
     } catch {
-      setError('Could not reach the server. Is the backend running?');
+      setError('We can’t reach the server right now. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -45,144 +72,222 @@ export default function RegisterInstitution({ onDone, onBack }) {
 
   if (done) {
     return (
-      <div className="min-h-screen font-sans relative overflow-hidden" style={{ background: `linear-gradient(150deg, ${BLUE_DEEP} 0%, ${BLUE} 82%, #3e7cc4 130%)` }}>
-        <div aria-hidden className="absolute inset-0 opacity-[0.06]" style={{ backgroundImage: 'linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)', backgroundSize: '44px 44px' }} />
-        <div className="relative max-w-md mx-auto px-6 min-h-screen flex flex-col">
-          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-            className="doc-sheet rounded-2xl p-8 mt-36">
-            <CheckCircle2 size={44} style={{ color: '#1f7a4d' }} strokeWidth={1.8} />
-            <h1 className="font-display text-2xl font-semibold text-ink tracking-tight mt-4">Registration received</h1>
-            <p className="text-[14px] text-mute mt-3 leading-relaxed">
-              <strong className="text-ink">{done.code && done.code.replace(/-/g, ' ')}</strong> — your
-              institution's private records database is prepared and waiting for approval.
+      <div className={auth.page}>
+        <div className={auth.split}>
+          <aside className={auth.brandPanel}>
+            <div className={auth.brandTop}>
+              <button type="button" onClick={onBack || onDone} className={auth.back}>
+                <ArrowLeft size={14} stroke={1.9} aria-hidden="true" /> Back
+              </button>
+              <img src={jpLogoWhite} alt="JasadPlus Services International" className={auth.logo} />
+            </div>
+            <div className={auth.brandCopy}>
+              <p className={auth.eyebrow}>ARPIS University</p>
+              <h1 className={auth.brandTitle}>
+                Bring your institution<br />{' '}<em>onto ARPIS.</em>
+              </h1>
+              <p className={auth.brandLede}>
+                Register your university or college. The platform team verifies the account,
+                then your registry can sign in.
+              </p>
+            </div>
+            <p className={auth.brandTrust}>
+              <ShieldCheck size={15} stroke={1.8} aria-hidden="true" />
+              ValuePlus services guaranteed
             </p>
-            <div className="mt-4 rounded-xl border border-line bg-[#fafbfd] px-4 py-3 text-[13px] text-mute leading-relaxed">
-              <div className="flex items-start gap-2.5">
-                <School size={15} className="mt-0.5 shrink-0" style={{ color: BLUE }} />
-                <span>
-                  The platform team, <strong className="text-ink">JasadPlus Services International</strong>,
-                  verifies and approves new institutions shortly after signup. You will then be able to
-                  sign in with the admin account:
+          </aside>
+
+          <main className={auth.formPanel}>
+            <div className={`${auth.formShell} ${classes.wideShell}`}>
+              <div className={`${auth.card} ${classes.doneCard}`}>
+                <span className={classes.doneIcon}>
+                  <CheckCircle2 size={26} stroke={1.8} aria-hidden="true" />
                 </span>
+                <h2 className={auth.cardTitle}>Registration received</h2>
+                <p className={classes.doneBody}>
+                  <strong className={classes.strong}>{done.code && done.code.replace(/-/g, ' ')}</strong> — your
+                  institution's private records database is prepared and waiting for approval.
+                </p>
+                <div className={classes.noteBox}>
+                  <div className={classes.noteRow}>
+                    <School size={15} className={classes.noteIcon} stroke={1.9} aria-hidden="true" />
+                    <span>
+                      The platform team, <strong className={classes.strong}>JasadPlus Services International</strong>,
+                      verifies and approves new institutions shortly after signup. You will then be able to
+                      sign in with the admin account:
+                    </span>
+                  </div>
+                </div>
+                <div className={classes.usernameBox}>{username}</div>
+                <Button
+                  onClick={onDone}
+                  fullWidth
+                  size="md"
+                  leftSection={<Lock size={15} stroke={2} />}
+                  styles={accentButton}
+                  className={classes.doneButton}
+                >
+                  Back to sign in
+                </Button>
+              </div>
+              <div className={auth.footer}>
+                <p className={auth.footerText}>
+                  ARPIS — a product of JasadPlus Services International
+                </p>
               </div>
             </div>
-            <div className="mt-3 font-mono text-[13.5px] text-ink bg-white border border-line rounded-lg px-4 py-2.5">
-              {username}
-            </div>
-            <button
-              onClick={onDone}
-              className="mt-6 w-full inline-flex items-center justify-center gap-2 rounded-xl text-white font-semibold px-6 py-3.5 text-[14.5px] transition-opacity hover:opacity-90 shadow-lg"
-              style={{ background: RED }}
-            >
-              <Lock size={15} /> Back to sign in
-            </button>
-          </motion.div>
-          <div className="mt-auto py-8 text-center">
-            <p className="text-[10.5px] font-mono tracking-[0.2em] uppercase text-white/40">
-              ARPIS — a product of JasadPlus Services International
-            </p>
-          </div>
+          </main>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen font-sans relative overflow-hidden" style={{ background: `linear-gradient(150deg, ${BLUE_DEEP} 0%, ${BLUE} 82%, #3e7cc4 130%)` }}>
-      <div aria-hidden className="absolute inset-0 opacity-[0.06]" style={{ backgroundImage: 'linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)', backgroundSize: '44px 44px' }} />
+    <div className={auth.page}>
+      <div className={auth.split}>
+        <aside className={auth.brandPanel}>
+          <div className={auth.brandTop}>
+            <button type="button" onClick={onBack || onDone} className={auth.back}>
+              <ArrowLeft size={14} stroke={1.9} aria-hidden="true" /> Back
+            </button>
+            <img src={jpLogoWhite} alt="JasadPlus Services International" className={auth.logo} />
+          </div>
+          <div className={auth.brandCopy}>
+            <p className={auth.eyebrow}>ARPIS University</p>
+            <h1 className={auth.brandTitle}>
+              Bring your institution<br />{' '}<em>onto ARPIS.</em>
+            </h1>
+            <p className={auth.brandLede}>
+              Register your university or college. The platform team verifies the account,
+              then your registry can sign in.
+            </p>
+          </div>
+          <p className={auth.brandTrust}>
+            <ShieldCheck size={15} stroke={1.8} aria-hidden="true" />
+            ValuePlus services guaranteed
+          </p>
+        </aside>
 
-      <div className="relative max-w-md mx-auto px-6 min-h-screen flex flex-col">
-        <div className="pt-16 pb-10">
-          <button onClick={onBack || onDone} className="inline-flex items-center gap-1.5 text-white/60 hover:text-white text-[13px] transition-colors">
-            <ArrowLeft size={14} /> Back
-          </button>
-          <motion.img
-            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-            src={jpLogoWhite} alt="JasadPlus Services International" className="mt-8 h-12 object-contain"
-          />
-        </div>
+        <main className={auth.formPanel}>
+          <div className={`${auth.formShell} ${classes.wideShell}`}>
+            <div className={auth.card}>
+              <div className={auth.cardHead}>
+                <div className={auth.headIcon}>
+                  <Building2 size={19} stroke={2} aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className={auth.cardTitle}>Register your institution</h2>
+                  <p className={auth.cardSub}>Get the platform for your university or college</p>
+                </div>
+              </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.08 }}
-          className="doc-sheet rounded-2xl p-8"
-        >
-          <div className="flex items-center gap-3 pb-5 border-b border-line">
-            <div className="w-10 h-10 rounded-xl grid place-items-center shrink-0" style={{ background: BLUE }}>
-              <Building2 size={19} className="text-white" strokeWidth={2} />
+              <form onSubmit={submit} className={auth.form}>
+                <TextInput
+                  autoFocus
+                  size="md"
+                  label="Institution name"
+                  leftSection={<Building2 size={16} stroke={1.9} />}
+                  placeholder="e.g. Federal College of Education (Technical), Akoka"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  classNames={fieldClassNames}
+                />
+                <TextInput
+                  size="md"
+                  label="Registry admin username"
+                  leftSection={<User size={16} stroke={1.9} />}
+                  placeholder="e.g. registry_admin"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="username"
+                  classNames={fieldClassNames}
+                />
+                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
+                  <PasswordInput
+                    size="md"
+                    label="Admin password"
+                    placeholder="8+ characters"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                    classNames={fieldClassNames}
+                  />
+                  <PasswordInput
+                    size="md"
+                    label="Confirm password"
+                    placeholder="Repeat password"
+                    value={confirm}
+                    onChange={(e) => setConfirm(e.target.value)}
+                    autoComplete="new-password"
+                    classNames={fieldClassNames}
+                  />
+                </SimpleGrid>
+                <TextInput
+                  type="email"
+                  size="md"
+                  label="Contact email"
+                  leftSection={<Mail size={16} stroke={1.9} />}
+                  placeholder="registry@institution.edu.ng"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  classNames={fieldClassNames}
+                />
+
+                <div className={classes.consentRow}>
+                  <Checkbox
+                    size="sm"
+                    radius={0}
+                    checked={consent}
+                    onChange={(e) => setConsent(e.currentTarget.checked)}
+                    classNames={{ label: classes.consentLabel }}
+                    label={(
+                      <span>
+                        I agree that JasadPlus may use these details to set up and support this
+                        institution’s account. See the{' '}
+                        <button type="button" className={classes.privacyLink}
+                          onClick={() => onOpenDoc?.('privacy')}>
+                          Privacy Policy
+                        </button>.
+                      </span>
+                    )}
+                  />
+                </div>
+
+                {error && (
+                  <div className={auth.errorBox} role="alert">
+                    {error}
+                  </div>
+                )}
+
+                <Button
+                  type="submit"
+                  fullWidth
+                  size="md"
+                  disabled={busy || !name.trim() || !username.trim() || !password || !email.trim() || !consent}
+                  loading={busy}
+                  leftSection={<Building2 size={16} stroke={2} />}
+                  styles={accentButton}
+                  className={classes.submit}
+                >
+                  {busy ? 'Provisioning…' : 'Register institution'}
+                </Button>
+              </form>
+
+              <p className={auth.footnote}>
+                Your institution's records database is prepared immediately and held for approval by the
+                platform team, <strong className={classes.strong}>JasadPlus Services International</strong>. No other
+                university can see your institution, and your data never leaves your own database.
+              </p>
             </div>
-            <div>
-              <h1 className="font-display text-xl font-semibold text-ink tracking-tight">Register your institution</h1>
-              <p className="text-[12px] text-mute mt-0.5">Get the platform for your university or college</p>
+
+            <div className={auth.footer}>
+              <p className={auth.footerText}>
+                ARPIS — a product of JasadPlus Services International
+              </p>
             </div>
           </div>
-
-          <form onSubmit={submit} className="pt-6 space-y-4">
-            <div>
-              <label className="block text-[12px] font-semibold text-mute mb-1.5">Institution name</label>
-              <div className="relative">
-                <Building2 size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-                <input autoFocus className="field icon" placeholder="e.g. Federal College of Education (Technical), Akoka"
-                  value={name} onChange={(e) => setName(e.target.value)} />
-              </div>
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-mute mb-1.5">Registry admin username</label>
-              <div className="relative">
-                <User size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-                <input className="field icon" placeholder="e.g. registry_admin"
-                  value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[12px] font-semibold text-mute mb-1.5">Admin password</label>
-                <input type="password" className="field" placeholder="8+ characters"
-                  value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-              </div>
-              <div>
-                <label className="block text-[12px] font-semibold text-mute mb-1.5">Confirm password</label>
-                <input type="password" className="field" placeholder="Repeat password"
-                  value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
-              </div>
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-mute mb-1.5">Contact email</label>
-              <div className="relative">
-                <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-                <input type="email" className="field icon" placeholder="registry@institution.edu.ng"
-                  value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-              </div>
-            </div>
-
-            {error && (
-              <div className="text-[12.5px] rounded-lg px-3 py-2.5" style={{ background: '#fdecec', color: '#a4241e', border: '1px solid #f5c6c4' }}>
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={busy || !name.trim() || !username.trim() || !password || !email.trim()}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl text-white font-semibold px-6 py-3.5 text-[14.5px] transition-opacity hover:opacity-90 disabled:opacity-45 shadow-lg"
-              style={{ background: RED }}
-            >
-              {busy ? <Loader2 size={17} className="animate-spin" /> : <Building2 size={16} />}
-              {busy ? 'Provisioning…' : 'Register institution'}
-            </button>
-          </form>
-
-          <p className="mt-6 text-[11px] text-mute leading-relaxed">
-            Your institution's records database is prepared immediately and held for approval by the
-            platform team, <strong className="text-ink">JasadPlus Services International</strong>. No other
-            university can see your institution, and your data never leaves your own database.
-          </p>
-        </motion.div>
-
-        <div className="mt-auto py-8 text-center">
-          <p className="text-[10.5px] font-mono tracking-[0.2em] uppercase text-white/40">
-            ARPIS — a product of JasadPlus Services International
-          </p>
-        </div>
+        </main>
       </div>
     </div>
   );

@@ -1,0 +1,282 @@
+/* Student portal — a phone-first view of one student's published terms.
+   Everything stacks; subject results are cards rather than a wide table so
+   the page never scrolls sideways on a 360 px screen. */
+
+/* ---- record strip -------------------------------------------------------- */
+.tiles {
+  display: grid;
+  gap: var(--jp-space-4);
+  margin-bottom: var(--jp-space-7);
+}
+
+@media (min-width: 640px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.tile {
+  padding: var(--jp-space-4);
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface);
+  box-shadow: var(--jp-shadow-xs);
+}
+
+.tileLabel {
+  font-family: var(--jp-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--jp-muted);
+}
+
+.tileValue {
+  margin-top: 4px;
+  font-family: var(--jp-font-display);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--jp-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tileNote {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--jp-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- term cards ---------------------------------------------------------- */
+.terms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-5);
+}
+
+.termCard {
+  overflow: hidden;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  background: var(--jp-surface);
+  box-shadow: var(--jp-shadow-sm);
+}
+
+.termHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jp-space-2) var(--jp-space-3);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--jp-border);
+  background: var(--jp-surface-2);
+  font-size: 13px;
+}
+
+.termTitle {
+  font-family: var(--jp-font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-pill);
+  background: var(--jp-surface);
+  color: var(--jp-muted);
+  font-family: var(--jp-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.average {
+  font-family: var(--jp-font-mono);
+  font-size: 12.5px;
+  color: var(--jp-muted);
+}
+
+.printBtn {
+  margin-left: auto;
+  min-height: 40px;
+}
+
+@media (max-width: 560px) {
+  .printBtn {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+.printError {
+  flex: 0 0 100%;
+  font-size: 11.5px;
+  color: var(--jp-danger);
+}
+
+/* ---- subjects ------------------------------------------------------------ */
+.subjectList {
+  display: flex;
+  flex-direction: column;
+}
+
+.subject {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--jp-border);
+}
+
+.subject:last-child {
+  border-bottom: 0;
+}
+
+.subjectTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--jp-space-3);
+}
+
+.subjectName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.grade {
+  font-family: var(--jp-font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gradePass {
+  color: var(--jp-success);
+}
+
+.gradeFail {
+  color: var(--jp-danger);
+}
+
+.componentGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+  gap: var(--jp-space-2);
+  margin-top: 10px;
+}
+
+.component {
+  padding: 8px 10px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-surface-2);
+}
+
+.componentTotal {
+  border-color: var(--jp-border-strong);
+  background: var(--jp-surface-3);
+}
+
+.componentName {
+  display: block;
+  font-family: var(--jp-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jp-muted);
+}
+
+.componentValue {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--jp-font-mono);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--jp-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.subjectFoot {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--jp-muted);
+}
+
+.verdict {
+  padding: 10px 16px;
+  background: var(--jp-success-soft);
+  color: var(--jp-success);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .componentGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .componentGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- guardian ward switcher --------------------------------------------- */
+.wardBar {
+  margin-bottom: var(--jp-space-4);
+}
+
+.wardSelect {
+  max-width: 380px;
+}
+
+/* ---- pending subjects / attendance / remarks ---------------------------- */
+.pendingRow {
+  padding: 10px 16px;
+  border-top: 1px solid var(--jp-border);
+  background: var(--jp-warning-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--jp-text-2);
+}
+
+.attendanceLine {
+  padding: 10px 16px;
+  border-top: 1px solid var(--jp-border);
+  font-size: 12.5px;
+  color: var(--jp-text-2);
+}
+
+.remarks {
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--jp-border);
+  background: var(--jp-surface-2);
+}
+
+.remarks p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--jp-text-2);
+}
+
+.remarks p:last-child {
+  margin-bottom: 0;
+}
+
+.remarks span {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--jp-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--jp-muted);
+}

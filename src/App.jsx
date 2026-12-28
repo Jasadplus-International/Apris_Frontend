@@ -1,5 +1,9 @@
-import React, { useEffect, useState, Component } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useState, Component } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { ActionIcon } from '@mantine/core';
+import { IconCompass, IconMenu2 } from '@tabler/icons-react';
+import { EmptyState, Button } from './components/ui';
+import shell from './components/AppShell.module.css';
 import Sidebar from './components/Sidebar';
 import DashboardHome from './pages/DashboardHome';
 import StudentRegistry from './pages/StudentRegistry';
@@ -19,11 +23,14 @@ import SignIn from './pages/SignIn';
 import RegisterInstitution from './pages/RegisterInstitution';
 import Approvals from './pages/Approvals';
 import UsersManager from './pages/UsersManager';
+import Account from './pages/Account';
+import ResetPassword from './pages/ResetPassword';
 import HelpGuide from './pages/HelpGuide';
 import Hub from './pages/Hub';
 import PlatformSecondary from './pages/PlatformSecondary';
 import SchoolEnquiry from './pages/SchoolEnquiry';
 import SecondaryApp from './secondary/SecondaryApp';
+import { useIdleLogout, isSessionStale, touchSession, clearSession } from './lib/session';
 import { useInstitutionVersion, refreshInstitution } from './lib/useInstitution';
 import { API, authFetch } from './lib/api';
 
@@ -41,6 +48,57 @@ const FEATURE_TIPS = {
   approvals: 'Approvals is where new institution signups go live',
 };
 const SEEN_KEY = 'arpis_seen_pages'; // per-browser, safe to lose
+
+// Pages the console switch below renders — anything else hits the fallback pane
+const KNOWN_PAGES = new Set([
+  'dashboard', 'students', 'results', 'carryovers', 'broadsheet', 'departments',
+  'courses', 'registration', 'institution', 'approvals', 'users', 'help',
+  'transcript', 'session-slip', 'account',
+]);
+
+// --- URL hash routing -------------------------------------------------------
+// The hash mirrors the state machines so deep links, refresh and browser
+// back/forward work; the machines stay authoritative (the hash is written
+// after render by assigning location.hash, and a hashchange listener syncs
+// back — its guard skips when the parsed target already matches the state).
+const PUBLIC_VIEW_HASHES = new Set([
+  'landing', 'signin', 'register', 'secondary-entry', 'signin-secondary',
+  'register-school', 'privacy', 'terms',
+]);
+
+// hash -> state target; unknown hashes fall back to the hub
+export function parseHash(hash) {
+  const segs = (hash || '').replace(/^#\/?/, '').split('/');
+  if (!segs[0]) return { view: 'hub' };
+  if (segs[0] === 'app') return { view: 'app', activePage: segs[1] || 'dashboard' };
+  if (segs[0] === 'secondary') return { view: 'secondary-app' }; // page id lives in the secondary shell
+  // the emailed reset link — deep-linkable and public; a missing/garbled token
+  // still opens the page, which asks the backend and relays its verdict
+  if (segs[0] === 'reset') return { view: 'reset', token: segs[1] || '' };
+  if (segs.length === 1 && PUBLIC_VIEW_HASHES.has(segs[0])) return { view: segs[0] };
+  return { view: 'hub' };
+}
+
+// current state -> its hash ('secondary-app' is mirrored by SecondaryApp itself;
+// the reset view carries its token so a copied URL reopens the same link)
+export function hashFor(view, activePage, resetToken = '') {
+  if (view === 'app') return `#/app/${activePage}`;
+  if (view === 'reset') return resetToken ? `#/reset/${resetToken}` : '#/reset';
+  if (view === 'hub') return '#/';
+  return `#/${view}`;
+}
+
+// first mount only: a deep link into a signed-in shell honours the hash when a
+// token is stored, and stays public (hub) when there is no session at all
+export function bootTarget() {
+  const parsed = parseHash(window.location.hash);
+  if (parsed.view === 'app' || parsed.view === 'secondary-app') {
+    let token = null;
+    try { token = localStorage.getItem('arpis_token'); } catch {}
+    if (!token) return { view: 'hub' };
+  }
+  return parsed;
+}
 
 function seenPages() {
   try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); } catch { return []; }
@@ -63,16 +121,16 @@ class ErrorBoundary extends Component {
   render() {
     if (this.state.error) {
       return (
-        <div className="p-10 max-w-3xl">
-          <div className="doc-sheet rounded-xl p-8">
-            <p className="font-display text-xl font-semibold text-seal mb-3">This page hit an error</p>
-            <pre className="text-[12px] font-mono text-ink whitespace-pre-wrap border border-line rounded-lg p-4 bg-[#fafbfd]">
+        <div className={shell.errorWrap}>
+          <div className={shell.errorCard}>
+            <p className={shell.errorTitle}>This page hit an error</p>
+            <pre className={shell.errorPre}>
               {String(this.state.error?.message || this.state.error)}
             </pre>
-            <pre className="text-[10.5px] font-mono text-mute mt-3 whitespace-pre-wrap max-h-64 overflow-y-auto">
+            <pre className={shell.errorStack}>
               {String(this.state.info?.componentStack || '')}
             </pre>
-            <p className="text-[12px] text-mute mt-4">The error is also in the browser console (F12 → Console). Copy it to fix precisely.</p>
+            <p className={shell.errorHint}>The error is also in the browser console (F12 → Console). Copy it to fix precisely.</p>
           </div>
         </div>
       );
@@ -84,12 +142,21 @@ class ErrorBoundary extends Component {
 function App() {
   // The public front door is the JasadPlus hub with one entry page per
   // product: 'landing' = ARPIS University, 'secondary-entry' = ARPIS Secondary.
-  const [view, setView] = useState('hub');
-  const [activePage, setActivePage] = useState('dashboard');
+  // Initial state derives from the URL hash so refresh lands where you were.
+  const [view, setView] = useState(() => bootTarget().view);
+  const [activePage, setActivePage] = useState(() => bootTarget().activePage || 'dashboard');
+  // the token inside a #/reset/<token> link, kept so the hash mirror can rewrite it
+  const [resetToken, setResetToken] = useState(() => bootTarget().resetToken || '');
   const [slipData, setSlipData] = useState({ studentId: '', sessionId: '' });
+  // where a Privacy/Terms page was opened from, so Back returns there
+  const [docReturn, setDocReturn] = useState('hub');
+  // shared-computer safety: a session left idle past the limit is ended
+  useIdleLogout();
   const instVersion = useInstitutionVersion(); // pages remount when the university changes
   const [menuOpen, setMenuOpen] = useState(false); // mobile drawer
-  const [seenTick, setSeenTick] = useState(0); // re-render after a per-page guide pointer is dismissed
+  // pages whose first-visit guide pointer has been dismissed — localStorage is
+  // the store, this local copy re-renders the banner the moment one is dismissed
+  const [seen, setSeen] = useState(() => seenPages());
   const [me, setMe] = useState(() => {
     // role + username, refreshed on every sign-in / restore
     let role = '';
@@ -124,18 +191,32 @@ function App() {
       let token = null;
       try { token = localStorage.getItem('arpis_token'); } catch {}
       if (!token) return; // no session — stay on the public hub
+      // the browser may have been closed for hours: a stale session must not
+      // come back on a shared machine
+      if (isSessionStale()) {
+        clearSession();
+        setView('hub');
+        setActivePage('dashboard');
+        return;
+      }
       let product = 'university';
       try { product = localStorage.getItem('arpis_product') === 'secondary' ? 'secondary' : 'university'; } catch {}
       try {
         const r = await authFetch(`${API}/api/auth/me`);
-        if (!r.ok) { // expired/invalid — drop the stale session
+        if (!r.ok) { // expired/invalid — drop the stale session, back to the hub
           try { localStorage.removeItem('arpis_token'); localStorage.removeItem('arpis_role'); localStorage.removeItem('arpis_product'); } catch {}
+          setView('hub');
+          setActivePage('dashboard');
           return;
         }
         const userData = await r.json();
         try { localStorage.setItem('arpis_role', userData.role || ''); } catch {}
+        touchSession(); // the restored session starts its idle clock now
         setMe({ role: userData.role || '', username: userData.username || '' });
-        if (product === 'secondary') {
+        // a secondary token (or a #/secondary/… deep link) opens the secondary shell;
+        // a #/app/… deep link with a university token opens the console at that page
+        const wantsSecondary = product === 'secondary' || parseHash(window.location.hash).view === 'secondary-app';
+        if (wantsSecondary) {
           await refreshInstitution();
           setView('secondary-app');
           return;
@@ -147,15 +228,72 @@ function App() {
     boot();
   }, []);
 
-  if (view === 'privacy' || view === 'terms' || activePage === 'privacy' || activePage === 'terms') {
-    const back = () => { setView('hub'); setActivePage('dashboard'); };
-    if (view === 'terms' || activePage === 'terms' && view !== 'privacy') {
+  // Hash mirror: written after render by assigning location.hash — that
+  // pushes a history entry (so Back/Forward traverse in-app pages) and fires
+  // hashchange; the listener parses the hash, sees the target already matches
+  // this state and sets nothing, so the mirror never loops.
+  useEffect(() => {
+    if (view === 'secondary-app') return; // SecondaryApp mirrors its own page id
+    const h = hashFor(view, activePage, resetToken);
+    if (window.location.hash !== h) window.location.hash = h;
+  }, [view, activePage, resetToken]);
+
+  // Back/forward and manual hash edits: sync state from the hash, but only
+  // when the parsed target genuinely differs from the current state.
+  useEffect(() => {
+    const onHash = () => {
+      const parsed = parseHash(window.location.hash);
+      if (parsed.view === 'app' || parsed.view === 'secondary-app') {
+        let token = null;
+        try { token = localStorage.getItem('arpis_token'); } catch {}
+        if (!token) { // no session — keep the shell we were in
+          history.replaceState(null, '', hashFor(view, activePage));
+          return;
+        }
+        if (parsed.view === 'app') {
+          // a secondary session never enters the university console (boot()
+          // forces the secondary shell on product precedence) — keep it there
+          let product = 'university';
+          try { product = localStorage.getItem('arpis_product') === 'secondary' ? 'secondary' : 'university'; } catch {}
+          if (product === 'secondary') {
+            if (view !== 'secondary-app') setView('secondary-app');
+            return;
+          }
+          if (view !== 'app' || parsed.activePage !== activePage) {
+            setView('app');
+            setActivePage(parsed.activePage);
+          }
+        } else if (view !== 'secondary-app') {
+          setView('secondary-app');
+        }
+        return;
+      }
+      if (parsed.view !== view || (parsed.view === 'reset' && parsed.token !== resetToken)) {
+        setView(parsed.view);
+        if (parsed.view === 'reset') setResetToken(parsed.token || '');
+        if (parsed.view === 'hub') setActivePage('dashboard');
+      }
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, [view, activePage, resetToken]);
+
+  // privacy / terms live purely on `view` (openDoc resets activePage); Back
+  // returns to the page the document was opened from — the secondary product
+  // page, the landing page, or the hub — not always the hub.
+  if (view === 'privacy' || view === 'terms') {
+    const origin = docReturn && docReturn !== 'privacy' && docReturn !== 'terms' ? docReturn : 'hub';
+    const back = () => {
+      setView(origin);
+      if (origin === 'hub') setActivePage('dashboard');
+    };
+    if (view === 'terms') {
       return <TermsPage onBack={back} />;
     }
     return <PrivacyPolicy onBack={back} />;
   }
 
-  const openDoc = (doc) => { setView(doc); setActivePage('dashboard'); };
+  const openDoc = (doc) => { setDocReturn(view); setView(doc); setActivePage('dashboard'); };
 
   if (view === 'hub') {
     return (
@@ -192,6 +330,18 @@ function App() {
       <SchoolEnquiry
         onDone={() => setView('secondary-entry')}
         onBack={() => setView('secondary-entry')}
+        onOpenDoc={openDoc}
+      />
+    );
+  }
+
+  // the emailed reset link — a hub-style public view, no session required
+  if (view === 'reset') {
+    return (
+      <ResetPassword
+        token={resetToken}
+        onDone={() => { setView('signin'); setActivePage('dashboard'); }}
+        onBack={() => { setView('hub'); setActivePage('dashboard'); }}
       />
     );
   }
@@ -242,59 +392,63 @@ function App() {
       <RegisterInstitution
         onDone={() => setView('signin')}
         onBack={() => setView('signin')}
+        onOpenDoc={openDoc}
       />
     );
   }
 
   return (
-    <div className="flex h-screen bg-paper font-sans">
+    <div className={shell.shell}>
       {/* mobile top bar with the drawer toggle */}
-      <div className="md:hidden fixed top-0 inset-x-0 z-40 bg-ink text-white h-12 flex items-center px-4 gap-3 shadow-lg">
-        <button
+      <div className={shell.mobileBar}>
+        <ActionIcon
+          className={shell.mobileMenuButton}
           onClick={() => setMenuOpen(true)}
           aria-label="Open menu"
-          className="p-1.5 rounded-lg hover:bg-white/10"
+          variant="subtle"
+          color="gray"
+          size="md"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
-          </svg>
-        </button>
-        <span className="font-display font-semibold tracking-tight text-[15px]">ARPIS</span>
-        <span className="text-[9.5px] font-mono tracking-[0.18em] uppercase text-white/40">by JasadPlus</span>
+          <IconMenu2 size={20} />
+        </ActionIcon>
+        <span className={shell.mobileBrand}>ARPIS</span>
+        <span className={shell.mobileSub}>by JasadPlus</span>
       </div>
       {/* scrim behind the mobile drawer */}
-      <div
-        className={`md:hidden fixed inset-0 bg-black/50 z-40 transition-opacity ${menuOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+      <button
+        type="button"
+        aria-label="Close menu"
+        className={`${shell.scrim} ${menuOpen ? shell.scrimVisible : ''}`}
         onClick={() => setMenuOpen(false)}
+        tabIndex={menuOpen ? 0 : -1}
       />
       <Sidebar
         setActivePage={setActivePage}
         activePage={activePage}
-        setSlipData={setSlipData}
+        onHome={() => { setSlipData({ studentId: '', sessionId: '' }); setView('landing'); }}
         menuOpen={menuOpen}
         onCloseMenu={() => setMenuOpen(false)}
         onSignOut={() => { setSlipData({ studentId: '', sessionId: '' }); setView('signin'); setActivePage('dashboard'); }}
       />
 
-      <main className="flex-1 overflow-y-auto pt-12 md:pt-0">
-        <div className="p-4 sm:p-6 xl:p-10 max-w-[1400px] mx-auto min-h-full">
+      <main className={shell.main}>
+        <div className={shell.content}>
           {/* First time on a page? Point to the Help guide, once per page */}
-          {FEATURE_TIPS[activePage] && (!seenPages() || !seenPages().includes(activePage)) && (
-            <div className="mb-5 rounded-xl border px-5 py-3.5 text-[13px] flex flex-wrap items-center justify-between gap-3"
-              style={{ borderColor: '#b9d0e8', background: '#eaf2fb', color: '#16233c' }}>
+          {FEATURE_TIPS[activePage] && !seen.includes(activePage) && (
+            <div className={shell.tip}>
               <span>
                 <b>New to you:</b> {FEATURE_TIPS[activePage]} — the Help guide walks you through it.
               </span>
-              <span className="flex items-center gap-2">
-                <button
-                  onClick={() => { markPageSeen(activePage); setSeenTick(t => t + 1); setActivePage('help'); }}
-                  className="rounded-lg text-white font-semibold px-4 py-2 text-[12.5px] hover:opacity-90"
-                  style={{ background: '#2c5697' }}
-                >Open guide</button>
-                <button
-                  onClick={() => { markPageSeen(activePage); setSeenTick(t => t + 1); }}
-                  className="rounded-lg border border-line px-3 py-2 text-[12.5px] text-mute hover:text-ink"
-                >Got it</button>
+              <span className={shell.tipActions}>
+                <Button
+                  size="xs"
+                  onClick={() => { markPageSeen(activePage); setSeen(seenPages()); setActivePage('help'); }}
+                >Open guide</Button>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => { markPageSeen(activePage); setSeen(seenPages()); }}
+                >Got it</Button>
               </span>
             </div>
           )}
@@ -302,10 +456,10 @@ function App() {
           <AnimatePresence mode="wait">
             <motion.div
               key={activePage + (slipData.sessionId || '') + String(instVersion)}
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             >
               {activePage === 'dashboard' && <DashboardHome />}
               {activePage === 'students' && <StudentRegistry />}
@@ -320,6 +474,9 @@ function App() {
               {activePage === 'users' && (
                 <UsersManager myRole={me.role} myUsername={me.username} />
               )}
+              {activePage === 'account' && (
+                <Account myRole={me.role} myUsername={me.username} />
+              )}
               {activePage === 'help' && <HelpGuide myRole={me.role} onDone={() => setActivePage('dashboard')} />}
               {activePage === 'transcript' && (
                 <StudentTranscript
@@ -332,6 +489,16 @@ function App() {
                   studentId={slipData.studentId}
                   sessionId={slipData.sessionId}
                   onBack={() => setActivePage('transcript')}
+                />
+              )}
+              {!KNOWN_PAGES.has(activePage) && (
+                <EmptyState
+                  icon={IconCompass}
+                  title="Page not found"
+                  hint={`There is no console page called "${activePage}".`}
+                  action={
+                    <Button onClick={() => setActivePage('dashboard')}>Back to dashboard</Button>
+                  }
                 />
               )}
             </motion.div>

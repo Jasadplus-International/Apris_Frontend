@@ -1,73 +1,88 @@
-﻿import { motion } from 'framer-motion';
+﻿import { useEffect, useRef, useState } from 'react';
 import {
-  Upload, Database, FileSpreadsheet, ScrollText, ClipboardEdit,
-  GraduationCap, ShieldCheck, ArrowRight, ArrowLeft, Lock, Printer, Globe2,
-  Mail, Phone, MapPin, ChevronRight, Sparkles, RefreshCw,
-  ExternalLink, Fingerprint, Printer as PrinterIcon,
-} from 'lucide-react';
-import jpLogo from '../assets/jasadplus_logo.png';
+  IconArrowLeft as ArrowLeft,
+  IconArrowRight as ArrowRight,
+  IconAnchor as Anchor,
+  IconBed as Bed,
+  IconBrandFacebook as Facebook,
+  IconBuilding as Building,
+  IconBuildingBank as BuildingBank,
+  IconCheck as Check,
+  IconChevronDown as ChevronDown,
+  IconClipboardText as ClipboardEdit,
+  IconDatabase as Database,
+  IconFileSpreadsheet as FileSpreadsheet,
+  IconFileText as ScrollText,
+  IconLayoutGrid as LayoutGrid,
+  IconMail as Mail,
+  IconMapPin as MapPin,
+  IconMenu2 as MenuIcon,
+  IconPhone as Phone,
+  IconPrinter as Printer,
+  IconRefresh as RefreshCw,
+  IconSchool as School,
+  IconShieldCheck as ShieldCheck,
+  IconShoppingCart as ShoppingCart,
+  IconSparkles as Sparkles,
+  IconUpload as Upload,
+  IconWorld as Globe2,
+  IconX as X,
+} from '@tabler/icons-react';
 import jpLogoWhite from '../assets/jasadplus_logo_white.png';
+import classes from './Landing.module.css';
 
 const COMPANY = 'JasadPlus Services International Limited';
+const SALES = 'sales@jasadplus.com';
+const INFO = 'info@jasadplus.com';
 
-/* Brand colours taken from the corporate logo (RC 902237) */
-const BLUE_DEEP = '#1b3a6b';   // deep corporate blue — backgrounds
-const BLUE = '#2c5697';        // "Jasad" blue — primary
-const BLUE_LIGHT = '#3e7cc4';  // accent blue
-const RED = '#c8282c';         // "Plus" red — accents/CTAs
+const NAV = [
+  { href: '#features', label: 'Platform' },
+  { href: '#onboarding', label: 'Onboarding' },
+  { href: '#pricing', label: 'Pricing' },
+  { href: '#company', label: 'Company' },
+];
 
-const fade = (delay = 0) => ({
-  initial: { opacity: 0, y: 18 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: '-60px' },
-  transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1], delay },
-});
+const stats = [
+  { value: '2,547', label: 'students migrated in a single import' },
+  { value: '172,695', label: 'course records carried across intact' },
+  { value: 'A–F', label: 'official grading scale, GPA & CGPA' },
+  { value: '2009', label: 'in operation — records systems since' },
+];
 
-const features = [
+const sectors = [
+  { icon: School, label: 'Education' },
+  { icon: Building, label: 'Government' },
+  { icon: Anchor, label: 'Waterways' },
+  { icon: BuildingBank, label: 'Banking' },
+  { icon: Bed, label: 'Hospitality' },
+  { icon: ShoppingCart, label: 'FMCG' },
+];
+
+const smallFeatures = [
   {
     icon: Upload,
     title: 'Database import in minutes',
-    body: 'Bring in your result records from a Microsoft Access (.mdb) backup. Every student, course and score lands in a private staging copy you review before anything changes.',
+    body: 'Bring in your result records from a Microsoft Access backup. Every student, course and score lands in a private staging copy you review before anything changes.',
   },
   {
     icon: Database,
     title: 'One home for every record',
-    body: 'Departments, course catalogues, registrations and results live in a secure database per university. Your data is never mixed with another institution\'s.',
+    body: 'Departments, course catalogues, registrations and results live in a secure database per university — never mixed with another institution’s data.',
   },
   {
     icon: ClipboardEdit,
-    title: 'Results entry made simple',
-    body: 'Coursework and exam scores are keyed in once. Grades, grade points and class of pass are computed instantly on the official grading scale — A to F.',
-  },
-  {
-    icon: FileSpreadsheet,
-    title: 'Departmental broadsheets',
-    body: 'Generate the exact broadsheet your registry expects: merged course headers, CW/EX/Total/GP columns, semester status and GPA/CGPA summaries. Excel-ready.',
-  },
-  {
-    icon: GraduationCap,
-    title: 'University results sheets',
-    body: 'The full departmental results sheet for senate — credit units earned and passed, grade-point totals, cumulative GPA, outstanding units and failed courses, student by student.',
-  },
-  {
-    icon: ScrollText,
-    title: 'Transcripts & results slips',
-    body: 'Per-student transcripts across sessions and official session result slips, generated from the same records with no re-entry.',
+    title: 'Results entry that grades as you type',
+    body: 'Coursework and exam scores are keyed once. Grades, grade points, GPA and CGPA calculate instantly on the official A–F scale, with every change audited.',
   },
   {
     icon: RefreshCw,
     title: 'Carry-overs tracked automatically',
-    body: 'Students who re-sit a session are identified and sectioned — carry-over lists build themselves from registration history.',
-  },
-  {
-    icon: PrinterIcon,
-    title: 'Print-ready official outputs',
-    body: 'Broadsheets, departmental results, cover pages and student reports export as ready-to-sign Excel and PDF documents.',
+    body: 'Students who re-sit a session are identified and sectioned. Carry-over lists build themselves from registration history, without a spreadsheet in sight.',
   },
   {
     icon: ShieldCheck,
     title: 'Safe by design',
-    body: 'Imports are staged, verified and applied with an atomic replace; the previous database is preserved as a timestamped backup every time.',
+    body: 'Imports are staged, verified and applied with an atomic replace. The previous database is preserved as a timestamped backup every time.',
   },
 ];
 
@@ -76,360 +91,962 @@ const steps = [
     n: '01',
     icon: Upload,
     title: 'Upload your database',
-    body: 'Bring in the .mdb / .accdb records file your institution already keeps and confirm its database password. Nothing on the live system changes yet.',
+    body: 'Bring in the .mdb or .accdb records file your institution already keeps and confirm its database password. Nothing on the live system changes yet.',
   },
   {
     n: '02',
     icon: Database,
     title: 'Review the staged import',
-    body: 'The import builds a private staging database and shows you exactly what came across — student, department, course and result counts.',
+    body: 'The import builds a private staging database and shows exactly what came across — student, department, course and result counts.',
   },
   {
     n: '03',
     icon: Sparkles,
-    title: 'Apply & start working',
-    body: 'Save & replace swaps staging in atomically, keeping the previous database as a backup. Score results, broadsheets and transcripts are then one click away.',
+    title: 'Apply and start working',
+    body: 'Save & replace swaps staging in atomically, keeping the previous database as a backup. Scores, broadsheets and transcripts are then one click away.',
+  },
+  {
+    n: '04',
+    icon: ClipboardEdit,
+    title: 'Enter and verify results',
+    body: 'Coursework and exam scores are keyed once. Grades, grade points, GPA and CGPA calculate as you type, and every edit stays in the audit trail.',
+  },
+  {
+    n: '05',
+    icon: Printer,
+    title: 'Generate and sign off',
+    body: 'Broadsheets, departmental results, cover pages, transcripts and session slips export as ready-to-sign Excel and PDF documents.',
   },
 ];
 
-const stats = [
-  { k: '2009', v: 'in operation — IT solutions & records systems since' },
-  { k: '2,547', v: 'students migrated in a single database import' },
-  { k: '172,695', v: 'course records carried across intact' },
-  { k: 'A–F', v: 'official grading scale with instant GPA & CGPA' },
+const plans = [
+  {
+    name: 'Institution',
+    for: 'A single university, college or polytechnic.',
+    price: 'On request',
+    priceNote: 'Quoted per institution',
+    features: [
+      'Private database for your institution',
+      'Legacy database import with staged review',
+      'Broadsheets, results sheets and transcripts',
+      'Session slips and carry-over lists',
+      'Staff accounts with two-factor sign-in',
+      'Onboarding and staff training',
+    ],
+    action: 'Request a quote',
+    subject: 'ARPIS institution quote',
+  },
+  {
+    name: 'Group',
+    for: 'Groups with more than one campus or college.',
+    price: 'Per campus',
+    priceNote: 'Quoted after a records review',
+    featured: true,
+    features: [
+      'Everything in Institution',
+      'A separate database for every campus',
+      'Campus-by-campus rollout plan',
+      'Named support contact for the group',
+      'Central onboarding for registry teams',
+      'Consolidated training sessions',
+      'Priority support during result season',
+    ],
+    action: 'Talk to us',
+    subject: 'ARPIS group rollout',
+  },
+  {
+    name: 'Government',
+    for: 'State or national records programmes.',
+    price: 'By agreement',
+    priceNote: 'Scope and service level agreed in writing',
+    features: [
+      'Dedicated deployment and support',
+      'Legacy migration at programme scale',
+      'Onsite registry and exam-office training',
+      'Documented backup and recovery',
+      'Service-level agreement',
+      'Security and audit review',
+    ],
+    action: 'Discuss a programme',
+    subject: 'ARPIS programme discussion',
+  },
 ];
 
-const work = [
+const faqs = [
   {
-    icon: GraduationCap,
-    title: 'ARPIS for Colleges of Education',
-    body: 'Customization and deployment of the web-based results processing platform, backward integration of previous results, and onsite user & administrative training.',
+    q: 'What can I import?',
+    a: 'Legacy Microsoft Access databases (.mdb or .accdb) and workbook files. The import builds a private staging copy first, so you can review every student, course and result count before anything changes.',
   },
   {
-    icon: Fingerprint,
-    title: 'Integrated student portals',
-    body: 'Students\' Portal Management & Results Processing solutions — biometric records, fees, matriculation, course registration, results and transcripts.',
+    q: 'How are grades and GPA calculated?',
+    a: 'On the official A–F scale with weighted grade points. Grades, GPA and CGPA are computed as scores are entered. The pass mark and classification follow the scale your institution already operates.',
   },
   {
-    icon: Fingerprint,
-    title: 'National licensing platform',
-    body: 'The National Boat Riders\' Online Licensing & Administration system for the Nigerian Inland Waterways Authority (NIWA) — QR-code verification, delivered Build-Operate-Transfer.',
+    q: 'Will an import overwrite live records?',
+    a: 'No. Imports are staged and verified, then applied with an atomic replace. The previous database is kept as a timestamped backup every time, so there is a known point to return to.',
+  },
+  {
+    q: 'Is our data separate from other institutions?',
+    a: 'Yes. Every institution gets its own private database. Staff accounts are scoped to that institution, and two-factor sign-in is available for staff logins.',
+  },
+  {
+    q: 'Which official documents can we generate?',
+    a: 'Departmental broadsheets, university results sheets, cover pages, student transcripts and session result slips — exported as Excel and PDF documents ready for signature.',
+  },
+  {
+    q: 'What does onboarding involve?',
+    a: 'We review your records file, run the staged import with you, apply it and train your registry and exam staff. Most of the work happens in the import review; no data is re-keyed.',
   },
 ];
 
-export default function Landing({ onEnter, onOpenDoc, onBack }) {
+const heroStudents = [
+  { no: 1, matric: 'CSC/22/001', name: 'OBI Martina', cw: 24, ex: 52, total: 76, grade: 'A', gp: '4.0', gpa: '4.72' },
+  { no: 2, matric: 'CSC/22/002', name: 'OKAFOR Daniel', cw: 21, ex: 41, total: 62, grade: 'B', gp: '3.0', gpa: '3.88' },
+  { no: 3, matric: 'CSC/22/003', name: 'EZE Grace', cw: 18, ex: 34, total: 52, grade: 'C', gp: '2.0', gpa: '3.15' },
+  { no: 4, matric: 'CSC/22/004', name: 'ADEYEMI Tunde', cw: 27, ex: 58, total: 85, grade: 'A', gp: '4.0', gpa: '4.66' },
+  { no: 5, matric: 'CSC/22/005', name: 'CHUKWU Ada', cw: 22, ex: 46, total: 68, grade: 'B', gp: '3.0', gpa: '3.94' },
+  { no: 6, matric: 'CSC/22/006', name: 'IBRAHIM Musa', cw: 25, ex: 55, total: 80, grade: 'A', gp: '4.0', gpa: '4.58' },
+];
+
+const resultsRows = [
+  { no: 1, matric: 'CSC/22/001', name: 'OBI Martina', units: 21, passed: 21, outstanding: '—', cgpa: '4.72', remark: 'Pass' },
+  { no: 2, matric: 'CSC/22/002', name: 'OKAFOR Daniel', units: 21, passed: 21, outstanding: '—', cgpa: '3.88', remark: 'Pass' },
+  { no: 3, matric: 'CSC/22/003', name: 'EZE Grace', units: 21, passed: 18, outstanding: 'CSC 305', cgpa: '3.15', remark: 'Carry-over' },
+  { no: 4, matric: 'CSC/22/004', name: 'ADEYEMI Tunde', units: 21, passed: 21, outstanding: '—', cgpa: '4.66', remark: 'Pass' },
+  { no: 5, matric: 'CSC/22/005', name: 'CHUKWU Ada', units: 21, passed: 21, outstanding: '—', cgpa: '3.94', remark: 'Pass' },
+];
+
+const transcriptSessions = [
+  { session: '2022/2023', units: 36, gpa: '4.52', cgpa: '4.52', status: 'Passed' },
+  { session: '2023/2024', units: 39, gpa: '4.36', cgpa: '4.43', status: 'Passed' },
+  { session: '2024/2025', units: 21, gpa: '4.72', cgpa: '4.41', status: 'In view' },
+];
+
+const railItems = [
+  { icon: LayoutGrid, label: 'Overview' },
+  { icon: School, label: 'Students' },
+  { icon: Check, label: 'Results' },
+  { icon: FileSpreadsheet, label: 'Broadsheets', active: true },
+  { icon: ScrollText, label: 'Transcripts' },
+  { icon: RefreshCw, label: 'Carry-overs' },
+];
+
+const tabs = [
+  { id: 'broadsheet', label: 'Broadsheet', address: 'arpis.jasadplus.com / broadsheets' },
+  { id: 'results', label: 'Results sheet', address: 'arpis.jasadplus.com / results' },
+  { id: 'transcript', label: 'Transcript', address: 'arpis.jasadplus.com / transcripts' },
+];
+
+const gradeClass = {
+  A: classes.gradeA,
+  B: classes.gradeB,
+  C: classes.gradeC,
+  F: classes.gradeF,
+};
+
+function BrowserFrame({ address, note = 'Sample data', bodyClass = '', label, children }) {
   return (
-    <div className="min-h-screen font-sans" style={{ background: '#f4f7fb', color: '#16233c' }}>
-      {/* ===== TOP BAR ===== */}
-      <header className="sticky top-0 z-40 backdrop-blur border-b border-white/10" style={{ background: BLUE_DEEP }}>
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4 min-w-0">
-            {onBack && (
-              <button onClick={onBack} className="inline-flex items-center gap-1.5 text-white/60 hover:text-white text-[13px] transition-colors shrink-0">
-                <ArrowLeft size={14} /> JasadPlus
-              </button>
-            )}
-            <img src={jpLogoWhite} alt="JasadPlus Services International" className="h-11 object-contain" />
-          </div>
-          <div className="hidden md:flex items-center gap-7 text-[13px] text-white/60">
-            <a href="#features" className="hover:text-white transition-colors">Features</a>
-            <a href="#onboarding" className="hover:text-white transition-colors">Onboarding</a>
-            <a href="#company" className="hover:text-white transition-colors">Company</a>
-            <a href="#contact" className="hover:text-white transition-colors">Contact</a>
-          </div>
-          <button
-            onClick={onEnter}
-            className="inline-flex items-center gap-2 rounded-lg text-white text-[13px] font-semibold px-4 py-2.5 transition-opacity hover:opacity-90 shadow-lg"
-            style={{ background: RED }}
-          >
-            <Lock size={14} /> Sign in
-          </button>
+    <div className={classes.productFrame} role={label ? 'img' : undefined} aria-label={label}>
+      <div className={classes.frameBar} aria-hidden="true">
+        <span className={classes.frameDots}><i /><i /><i /></span>
+        <span className={classes.frameAddress}>
+          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <rect x="4" y="10" width="16" height="11" rx="2" />
+            <path d="M8 10V7a4 4 0 018 0v3" />
+          </svg>
+          {address}
+        </span>
+        {note && <span className={classes.frameNote}>{note}</span>}
+      </div>
+      <div className={`${classes.frameBody} ${bodyClass}`} aria-hidden={label ? 'true' : undefined}>{children}</div>
+    </div>
+  );
+}
+
+function Wordmark() {
+  return (
+    <div className={classes.wordmark}>
+      <span className={classes.wordmarkName}>ARPIS</span>
+      <span className={classes.wordmarkSub}>Results platform</span>
+    </div>
+  );
+}
+
+function StatList() {
+  return (
+    <dl className={classes.stats}>
+      {stats.map((s) => (
+        <div key={s.label}>
+          <dt className={classes.statLabel}>{s.label}</dt>
+          <dd className={classes.statValue}>{s.value}</dd>
         </div>
-      </header>
+      ))}
+    </dl>
+  );
+}
 
-      {/* ===== HERO ===== */}
-      <section className="relative overflow-hidden text-white" style={{ background: `linear-gradient(150deg, ${BLUE_DEEP} 0%, ${BLUE} 78%, ${BLUE_LIGHT} 130%)` }}>
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-[0.06]"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
-            backgroundSize: '44px 44px',
-          }}
-        />
-        <div className="relative max-w-6xl mx-auto px-6 pt-20 pb-24 md:pt-28 md:pb-32">
-          <motion.img {...fade(0)} src={jpLogoWhite} alt={COMPANY} className="h-20 md:h-24 object-contain" />
+function HeroApp() {
+  return (
+    <div className={classes.app}>
+      <aside className={classes.rail}>
+        <div className={classes.railBrand}>ARPIS</div>
+        <div className={classes.railLabel}>Registry</div>
+        {railItems.map((item) => (
+          <div key={item.label} className={`${classes.railLink} ${item.active ? classes.railActive : ''}`}>
+            <item.icon size={10} stroke={2} aria-hidden="true" />
+            {item.label}
+          </div>
+        ))}
+        <div className={classes.railFoot}>
+          <small>Session</small>
+          <span className={classes.railSession}>2024/2025 · First</span>
+          <div className={classes.railUser}><span className={classes.railAvatar}>RA</span> Registry admin</div>
+        </div>
+      </aside>
 
-          <motion.p
-            {...fade(0.06)}
-            className="mt-8 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] font-mono tracking-[0.14em] uppercase"
-            style={{ borderColor: 'rgba(255,255,255,0.35)', color: '#ffd7d8' }}
-          >
-            <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: RED }} />
-            ValuePlus services guaranteed
-          </motion.p>
+      <div className={classes.appMain}>
+        <div className={classes.appTop}>
+          <div>
+            <h3 className={classes.appTitle}>Departmental broadsheet</h3>
+            <p className={classes.appSub}>Computer Science · 300 Level · First semester</p>
+          </div>
+          <div className={classes.appTools} aria-hidden="true">
+            <span className={classes.miniSelect}>First semester <ChevronDown size={7} stroke={2.4} /></span>
+            <span className={classes.miniButton}>
+              <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 10l5 5 5-5" /><path d="M4 21h16" /></svg>
+              Generate
+            </span>
+          </div>
+        </div>
 
-          <motion.h1
-            {...fade(0.12)}
-            className="font-display text-4xl md:text-6xl font-semibold leading-[1.08] tracking-tight mt-6 max-w-3xl"
-          >
-            Your institution&rsquo;s results,
-            <span style={{ color: '#ffb3b5' }}> from registry desk to official sheet</span>
-          </motion.h1>
-
-          <motion.p {...fade(0.2)} className="mt-6 text-white/70 text-lg leading-relaxed max-w-2xl">
-            {COMPANY} is a Lagos-based IT solutions company, and this is our results platform for
-            universities, colleges of education and polytechnics. Enrol students, register courses, enter
-            scores, and generate broadsheets, departmental results sheets, transcripts and session slips —
-            computed, formatted and ready to sign.
-          </motion.p>
-
-          <motion.div {...fade(0.28)} className="mt-10 flex flex-wrap items-center gap-4">
-            <button
-              onClick={onEnter}
-              className="inline-flex items-center gap-2.5 rounded-xl text-white font-semibold px-7 py-4 text-[15px] transition-opacity hover:opacity-90 shadow-xl shadow-black/25"
-              style={{ background: RED }}
-            >
-              Sign in to your institution <ArrowRight size={17} />
-            </button>
-            <a href="#features" className="inline-flex items-center gap-2 rounded-xl border border-white/25 hover:border-white/50 text-white/85 hover:text-white px-7 py-4 text-[15px] transition-colors">
-              Explore the platform <ChevronRight size={16} />
-            </a>
-          </motion.div>
-
-          {/* mini ledger preview — dark text forced so cell values stay readable on the white sheet */}
-          <motion.div {...fade(0.36)} className="mt-16 doc-sheet rounded-2xl overflow-hidden max-w-3xl text-[#16233C]">
-            <div className="bg-[#fafbfd] border-b border-line px-5 py-3 flex items-center justify-between">
-              <div className="text-[11px] font-mono tracking-wide text-mute uppercase">Departmental broadsheet · generated sheet</div>
-              <div className="stamp" style={{ color: '#1f7a4d' }}>GPA verified</div>
+        <div className={classes.paper}>
+          <div className={classes.paperHead}>
+            <div>
+              <div className={classes.paperKicker}>Federal University of Technology · Registry</div>
+              <h4 className={classes.paperTitle}>Departmental broadsheet</h4>
+              <p className={classes.paperMeta}>Computer Science · 300 Level · 2024/2025 first semester</p>
             </div>
-            <table className="ledger">
+            <div className={classes.paperHeadRight}>
+              <span className={classes.verified}><Check size={7} stroke={3} /> Verified</span>
+              <span className={classes.paperDate}>12:04 · registry copy</span>
+            </div>
+          </div>
+
+          <div className={classes.sheetScroll}>
+            <table className={classes.sheet}>
               <thead>
                 <tr>
-                  <th>S/NO</th><th>MATRIC NO</th><th>Name</th><th>PED 111 · CW</th><th>EX</th><th>T</th><th>GP</th><th>GPA</th>
+                  <th className={classes.num}>S/N</th>
+                  <th>Matric no.</th>
+                  <th>Name</th>
+                  <th className={`${classes.num} ${classes.colCw}`}>CW</th>
+                  <th className={`${classes.num} ${classes.colEx}`}>EX</th>
+                  <th className={classes.num}>Total</th>
+                  <th className={classes.num}>Grade</th>
+                  <th className={`${classes.num} ${classes.colGp}`}>GP</th>
+                  <th className={classes.num}>GPA</th>
                 </tr>
               </thead>
               <tbody>
-                <tr><td className="font-mono text-[12.5px] text-mute">1</td><td className="font-mono text-[12.5px] text-mute">CCED/PDECE/24/001</td><td className="font-medium">OBI Martina</td><td>24</td><td>52</td><td className="font-semibold">76</td><td className="font-semibold" style={{ color: '#2C5697' }}>A</td><td className="font-semibold text-pass">4.72</td></tr>
-                <tr><td className="font-mono text-[12.5px] text-mute">2</td><td className="font-mono text-[12.5px] text-mute">CCED/PDECE/24/002</td><td className="font-medium">OKAFOR Daniel</td><td>21</td><td>41</td><td className="font-semibold">62</td><td className="font-semibold" style={{ color: '#2C5697' }}>B</td><td className="font-semibold text-pass">3.88</td></tr>
-                <tr><td className="font-mono text-[12.5px] text-mute">3</td><td className="font-mono text-[12.5px] text-mute">CCED/PDECE/24/003</td><td className="font-medium">EZE Grace</td><td>18</td><td>34</td><td className="font-semibold">52</td><td className="font-semibold" style={{ color: '#C8282C' }}>C</td><td className="font-semibold">3.15</td></tr>
+                {heroStudents.map((s) => (
+                  <tr key={s.matric}>
+                    <td className={classes.num}>{s.no}</td>
+                    <td className={classes.matric}>{s.matric}</td>
+                    <td className={classes.name}>{s.name}</td>
+                    <td className={`${classes.num} ${classes.colCw}`}>{s.cw}</td>
+                    <td className={`${classes.num} ${classes.colEx}`}>{s.ex}</td>
+                    <td className={`${classes.num} ${classes.total}`}>{s.total}</td>
+                    <td className={classes.num}><span className={`${classes.grade} ${gradeClass[s.grade]}`}>{s.grade}</span></td>
+                    <td className={`${classes.num} ${classes.colGp}`}>{s.gp}</td>
+                    <td className={classes.num}>{s.gpa}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
-            <div className="border-t border-line px-5 py-2.5 text-[10.5px] font-mono text-mute flex items-center justify-between">
-              <span>COMPUTED ON THE OFFICIAL A–F GRADING SCALE</span>
-              <span>CGPA COLUMN NEXT</span>
-            </div>
-          </motion.div>
-        </div>
-      </section>
+          </div>
 
-      {/* ===== STATS ===== */}
-      <section className="border-b border-line bg-surface">
-        <div className="max-w-6xl mx-auto px-6 py-10 grid grid-cols-2 md:grid-cols-4 gap-8">
-          {stats.map((s, i) => (
-            <motion.div key={s.k} {...fade(i * 0.06)}>
-              <div className="font-display text-3xl font-semibold" style={{ color: RED }}>{s.k}</div>
-              <div className="mt-1 text-[12.5px] text-mute leading-snug">{s.v}</div>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* ===== WHAT IT DOES ===== */}
-      <section className="max-w-6xl mx-auto px-6 py-20">
-        <motion.div {...fade()} className="max-w-3xl">
-          <p className="text-[11px] font-mono tracking-[0.2em] uppercase font-semibold" style={{ color: BLUE }}>Why JasadPlus</p>
-          <h2 className="font-display text-3xl md:text-4xl font-semibold text-ink tracking-tight mt-3">
-            One system your exam office, faculties and registry can finally agree on
-          </h2>
-          <p className="mt-5 text-[15px] leading-relaxed text-mute">
-            The platform is built to the official grading standards your institution already operates — the
-            A–F scale, weighted GPA, cumulative CGPA and pass conditions as your exam officers know them.
-            Import, entry and generation take minutes instead of days, and every output is formatted for the
-            registry.
-          </p>
-        </motion.div>
-
-        <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-5" id="features">
-          {features.map((f, i) => (
-            <motion.article
-              key={f.title}
-              {...fade((i % 3) * 0.08)}
-              className="doc-sheet rounded-xl p-6 hover:-translate-y-0.5 transition-transform"
-            >
-              <div className="w-10 h-10 rounded-lg grid place-items-center" style={{ background: BLUE }}>
-                <f.icon size={19} className="text-white" strokeWidth={2} />
-              </div>
-              <h3 className="font-display text-[17px] font-semibold text-ink mt-4">{f.title}</h3>
-              <p className="mt-2 text-[13.5px] leading-relaxed text-mute">{f.body}</p>
-            </motion.article>
-          ))}
-        </div>
-      </section>
-
-      {/* ===== ONBOARDING ===== */}
-      <section id="onboarding" style={{ background: BLUE_DEEP }}>
-        <div className="text-white max-w-6xl mx-auto px-6 py-20">
-          <motion.div {...fade()} className="max-w-2xl">
-            <p className="text-[11px] font-mono tracking-[0.2em] uppercase font-semibold" style={{ color: '#ffb3b5' }}>Onboarding</p>
-            <h2 className="font-display text-3xl md:text-4xl font-semibold tracking-tight mt-3">
-              From records file to working platform in three steps
-            </h2>
-            <p className="mt-4 text-white/60 text-[15px] leading-relaxed">
-              No data re-entry, no consultants on site. The import stage is supervised: you see exactly what
-              was read from your file and confirm before it goes live.
-            </p>
-          </motion.div>
-
-          <div className="mt-12 grid md:grid-cols-3 gap-5">
-            {steps.map((s, i) => (
-              <motion.div key={s.n} {...fade(i * 0.1)} className="rounded-2xl border border-white/10 p-7" style={{ background: 'rgba(255,255,255,0.05)' }}>
-                <div className="flex items-center justify-between">
-                  <div className="w-11 h-11 rounded-xl grid place-items-center" style={{ background: RED }}>
-                    <s.icon size={20} className="text-white" strokeWidth={2} />
-                  </div>
-                  <span className="font-display text-2xl font-semibold text-white/15">{s.n}</span>
-                </div>
-                <h3 className="font-display text-lg font-semibold mt-5">{s.title}</h3>
-                <p className="mt-2 text-[13.5px] leading-relaxed text-white/55">{s.body}</p>
-              </motion.div>
-            ))}
+          <div className={classes.paperFoot}>
+            <span>Computed on the official A–F scale · pass mark 40</span>
+            <span><strong>CSC 301</strong> · 3 units</span>
           </div>
         </div>
-      </section>
 
-      {/* ===== COMPANY ===== */}
-      <section id="company" className="max-w-6xl mx-auto px-6 py-20">
-        <div className="grid lg:grid-cols-2 gap-14 items-start">
-          <motion.div {...fade()}>
-            <p className="text-[11px] font-mono tracking-[0.2em] uppercase font-semibold" style={{ color: BLUE }}>The company</p>
-            <h2 className="font-display text-3xl md:text-4xl font-semibold text-ink tracking-tight mt-3">
-              Built by {COMPANY}
-            </h2>
-            <img src={jpLogo} alt={`${COMPANY} logo`} className="mt-5 h-20 object-contain" />
-            <p className="mt-5 text-[15px] leading-relaxed text-mute">
-              {COMPANY} (RC 902237) is a Lagos-based IT solutions company. Since 2009 the JasadPlus business
-              has designed, built and operated information systems for Nigerian institutions — from biometric
-              student record platforms to national licensing infrastructure — alongside high-volume document
-              processing services.
-            </p>
-            <p className="mt-4 text-[15px] leading-relaxed text-mute">
-              The results platform is our flagship product for the education sector: accurate computation,
-              fast turnaround and official-grade paperwork, delivered through a secure web platform that every
-              university logs in to.
-            </p>
+        <div className={classes.appSummary}>
+          <div className={classes.sum}><span>GPA</span><strong>4.72</strong></div>
+          <div className={classes.sum}><span>CGPA</span><strong>4.41</strong></div>
+          <div className={classes.sum}><span>Class</span><strong>2:1</strong></div>
+          <span className={classes.flag}>
+            <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L14.7 3.9a2 2 0 00-3.4 0z" /></svg>
+            3 carry-overs flagged
+          </span>
+        </div>
 
-            <h3 className="font-display text-lg font-semibold text-ink mt-10">Delivered work</h3>
-            <ul className="mt-4 space-y-5">
-              {work.map((w) => (
-                <li key={w.title} className="flex items-start gap-4">
-                  <div className="w-9 h-9 rounded-lg grid place-items-center shrink-0" style={{ background: '#e8eef8' }}>
-                    <w.icon size={17} style={{ color: BLUE }} strokeWidth={2} />
-                  </div>
-                  <div>
-                    <div className="font-semibold text-[14.5px] text-ink">{w.title}</div>
-                    <div className="text-[13px] text-mute leading-relaxed mt-0.5">{w.body}</div>
-                  </div>
+        <div className={classes.recent}>
+          <div className={classes.recentHead}><span>Recent exports</span><span>View all</span></div>
+          <div className={classes.recentRow}>
+            <span className={classes.recentFile}><ScrollText size={8} stroke={2} /> Departmental broadsheet · <strong>CSC 300</strong></span>
+            <span className={classes.tag}>XLSX</span>
+          </div>
+          <div className={classes.recentRow}>
+            <span className={classes.recentFile}><ScrollText size={8} stroke={2} /> University results sheet · <strong>CSC 300</strong></span>
+            <span className={classes.tag}>PDF</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BroadsheetOutput() {
+  return (
+    <div className={classes.featureApp}>
+      <div className={classes.featureToolbar}>
+        <div>
+          <span className={classes.featureKicker}>Registry console</span>
+          <h4 className={classes.featureDocTitle}>Departmental broadsheet</h4>
+          <p className={classes.featureDocMeta}>Computer Science · 300 Level · 2024/2025 first semester</p>
+        </div>
+        <span className={classes.miniButton}>Generate</span>
+      </div>
+      <div className={classes.paper}>
+        <div className={classes.paperHead}>
+          <div>
+            <div className={classes.paperKicker}>Federal University of Technology · Registry</div>
+            <h5 className={classes.paperTitle}>Departmental broadsheet</h5>
+            <p className={classes.paperMeta}>Merged course headers · CW / EX / Total / GP columns</p>
+          </div>
+          <span className={classes.verified}><Check size={7} stroke={3} /> Verified</span>
+        </div>
+        <div className={classes.sheetScroll}>
+          <table className={classes.sheet}>
+            <thead>
+              <tr>
+                <th className={classes.num}>S/N</th>
+                <th>Matric no.</th>
+                <th>Name</th>
+                <th className={`${classes.num} ${classes.colCw}`}>CW</th>
+                <th className={`${classes.num} ${classes.colEx}`}>EX</th>
+                <th className={classes.num}>Total</th>
+                <th className={classes.num}>Grade</th>
+                <th className={classes.num}>GPA</th>
+              </tr>
+            </thead>
+            <tbody>
+              {heroStudents.slice(0, 5).map((s) => (
+                <tr key={s.matric}>
+                  <td className={classes.num}>{s.no}</td>
+                  <td className={classes.matric}>{s.matric}</td>
+                  <td className={classes.name}>{s.name}</td>
+                  <td className={`${classes.num} ${classes.colCw}`}>{s.cw}</td>
+                  <td className={`${classes.num} ${classes.colEx}`}>{s.ex}</td>
+                  <td className={`${classes.num} ${classes.total}`}>{s.total}</td>
+                  <td className={classes.num}><span className={`${classes.grade} ${gradeClass[s.grade]}`}>{s.grade}</span></td>
+                  <td className={classes.num}>{s.gpa}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className={classes.paperFoot}><span>A–F scale · pass mark 40</span><span><strong>GPA 4.72</strong> · CGPA next</span></div>
+      </div>
+    </div>
+  );
+}
+
+function ResultsOutput() {
+  return (
+    <div className={classes.featureApp}>
+      <div className={classes.featureToolbar}>
+        <div>
+          <span className={classes.featureKicker}>Senate copy</span>
+          <h4 className={classes.featureDocTitle}>University results sheet</h4>
+          <p className={classes.featureDocMeta}>Computer Science · 300 Level · 2024/2025</p>
+        </div>
+        <span className={classes.miniButton}>Generate</span>
+      </div>
+      <div className={classes.paper}>
+        <div className={classes.paperHead}>
+          <div>
+            <div className={classes.paperKicker}>Federal University of Technology · Senate</div>
+            <h5 className={classes.paperTitle}>Departmental results sheet</h5>
+            <p className={classes.paperMeta}>Credit units earned and passed · outstanding units · class of pass</p>
+          </div>
+          <span className={classes.verified}><Check size={7} stroke={3} /> Verified</span>
+        </div>
+        <div className={classes.sheetScroll}>
+          <table className={classes.sheet}>
+            <thead>
+              <tr>
+                <th className={classes.num}>S/N</th>
+                <th>Matric no.</th>
+                <th>Name</th>
+                <th className={`${classes.num} ${classes.colUnits}`}>Units</th>
+                <th className={`${classes.num} ${classes.colPassed}`}>Passed</th>
+                <th>Outstanding</th>
+                <th className={classes.num}>CGPA</th>
+                <th>Remark</th>
+              </tr>
+            </thead>
+            <tbody>
+              {resultsRows.map((s) => (
+                <tr key={s.matric}>
+                  <td className={classes.num}>{s.no}</td>
+                  <td className={classes.matric}>{s.matric}</td>
+                  <td className={classes.name}>{s.name}</td>
+                  <td className={`${classes.num} ${classes.colUnits}`}>{s.units}</td>
+                  <td className={`${classes.num} ${classes.colPassed}`}>{s.passed}</td>
+                  <td className={s.outstanding === '—' ? classes.mutedCell : classes.outstandingCell}>{s.outstanding}</td>
+                  <td className={classes.num}>{s.cgpa}</td>
+                  <td><span className={`${classes.remark} ${s.remark === 'Pass' ? classes.remarkPass : classes.remarkRisk}`}>{s.remark}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className={classes.paperFoot}><span>Credit units earned and passed · cumulative GPA</span><span><strong>2:1</strong> · class of pass</span></div>
+      </div>
+      <div className={classes.miniSummary}>
+        <span>Students <strong>128</strong></span>
+        <span>Pass rate <strong>94%</strong></span>
+        <span>Outstanding <strong>3</strong></span>
+        <span className={classes.miniSummaryNote}>Ready for senate</span>
+      </div>
+    </div>
+  );
+}
+
+function TranscriptOutput() {
+  return (
+    <div className={classes.featureApp}>
+      <div className={classes.featureToolbar}>
+        <div>
+          <span className={classes.featureKicker}>Student records</span>
+          <h4 className={classes.featureDocTitle}>Academic transcript</h4>
+          <p className={classes.featureDocMeta}>OBI Martina · CSC/22/001 · Computer Science</p>
+        </div>
+        <span className={classes.miniButton}>Print</span>
+      </div>
+      <div className={`${classes.paper} ${classes.transcriptDoc}`}>
+        <div className={classes.transcriptHead}>
+          <div>
+            <div className={classes.paperKicker}>Federal University of Technology</div>
+            <h5 className={classes.transcriptTitle}>Academic transcript</h5>
+            <p className={classes.transcriptStudent}>OBI Martina · CSC/22/001 · Computer Science</p>
+          </div>
+          <span className={classes.verified}><Check size={7} stroke={3} /> Official</span>
+        </div>
+        <div className={classes.sheetScroll}>
+          <table className={classes.sheet}>
+            <thead>
+              <tr>
+                <th>Session</th>
+                <th className={`${classes.num} ${classes.colUnits}`}>Units</th>
+                <th className={classes.num}>GPA</th>
+                <th className={classes.num}>CGPA</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {transcriptSessions.map((s) => (
+                <tr key={s.session}>
+                  <td className={classes.name}>{s.session}</td>
+                  <td className={`${classes.num} ${classes.colUnits}`}>{s.units}</td>
+                  <td className={classes.num}>{s.gpa}</td>
+                  <td className={classes.num}>{s.cgpa}</td>
+                  <td><span className={`${classes.remark} ${s.status === 'Passed' ? classes.remarkPass : classes.remarkRisk}`}>{s.status}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className={classes.transcriptFoot}>
+          <span>Cumulative credit units <strong>96</strong></span>
+          <span>CGPA <strong>4.41</strong></span>
+          <span>Class <strong>Second Class Upper</strong></span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OutputPanel({ tab }) {
+  if (tab === 1) return <ResultsOutput />;
+  if (tab === 2) return <TranscriptOutput />;
+  return <BroadsheetOutput />;
+}
+
+export default function Landing({ onEnter, onOpenDoc, onBack }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [tab, setTab] = useState(0);
+  const [openFaq, setOpenFaq] = useState(() => new Set([0]));
+  const menuButtonRef = useRef(null);
+  const mobileNavRef = useRef(null);
+  const tabRefs = useRef([]);
+
+  useEffect(() => {
+    document.body.classList.add('arpis-landing');
+    return () => document.body.classList.remove('arpis-landing');
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const first = mobileNavRef.current?.querySelector('a, button');
+    first?.focus();
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
+  const closeMenu = () => setMenuOpen(false);
+
+  const onTabKeyDown = (event, index) => {
+    let next = null;
+    if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+    if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+    if (event.key === 'Home') next = 0;
+    if (event.key === 'End') next = tabs.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    setTab(next);
+    tabRefs.current[next]?.focus();
+  };
+
+  const toggleFaq = (index) => {
+    setOpenFaq((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  };
+
+  const mailto = (subject) => `mailto:${SALES}?subject=${encodeURIComponent(`ARPIS — ${subject}`)}`;
+
+  return (
+    <div className={classes.page}>
+      <a className={classes.skip} href="#main">Skip to content</a>
+
+      <header className={classes.header}>
+        <div className={`${classes.wrap} ${classes.headerInner}`}>
+          <div className={classes.headerLeft}>
+            {onBack && (
+              <button type="button" onClick={onBack} className={classes.hubBack}>
+                <ArrowLeft size={13} stroke={1.9} aria-hidden="true" />
+                <span>JasadPlus</span>
+              </button>
+            )}
+            <span className={classes.headerDivider} aria-hidden="true" />
+            <Wordmark />
+          </div>
+
+          <nav className={classes.nav} aria-label="Primary">
+            {NAV.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
+          </nav>
+
+          <div className={classes.headerActions}>
+            <button type="button" onClick={onEnter} className={classes.signIn}>Sign in</button>
+            <button type="button" onClick={onEnter} className={`${classes.btn} ${classes.btnPrimary} ${classes.btnSm}`}>
+              Get started <ArrowRight size={13} stroke={2} aria-hidden="true" />
+            </button>
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className={classes.menuButton}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? 'Close' : 'Menu'}
+              {menuOpen ? <X size={15} stroke={1.8} aria-hidden="true" /> : <MenuIcon size={15} stroke={1.8} aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+
+        <div id="mobile-nav" ref={mobileNavRef} className={classes.mobileNav} hidden={!menuOpen}>
+          <div className={classes.wrap}>
+            {NAV.map((item) => (
+              <a key={item.href} href={item.href} onClick={closeMenu}>{item.label}</a>
+            ))}
+            <a href="#faq" onClick={closeMenu}>FAQ</a>
+            <div className={classes.mobileActions}>
+              <button type="button" onClick={() => { closeMenu(); onEnter(); }} className={`${classes.btn} ${classes.btnSecondary}`}>Sign in</button>
+              <button type="button" onClick={() => { closeMenu(); onEnter(); }} className={`${classes.btn} ${classes.btnPrimary}`}>
+                Get started <ArrowRight size={14} stroke={2} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="main">
+        <section className={classes.hero} aria-labelledby="hero-title">
+          <div className={`${classes.wrap} ${classes.heroGrid}`}>
+            <div className={classes.heroCopy}>
+              <p className={classes.eyebrow}>ARPIS by JasadPlus · Results &amp; records</p>
+              <h1 id="hero-title" className={classes.heroTitle}>
+                <span className={classes.h1Line}>Your institution&rsquo;s </span>
+                <span className={classes.h1Line}>results, </span>
+                <span className={classes.h1Serif}>from registry desk </span>
+                <span className={classes.h1Serif}>to official sheet.</span>
+              </h1>
+              <p className={classes.lede}>
+                ARPIS is JasadPlus&rsquo;s results platform for universities, colleges of education and
+                polytechnics. Enrol students, register courses and enter scores once — then generate
+                broadsheets, departmental results sheets, transcripts and session slips, computed and
+                formatted for the registry.
+              </p>
+              <div className={classes.heroActions}>
+                <button type="button" onClick={onEnter} className={`${classes.btn} ${classes.btnPrimary}`}>
+                  Sign in to your institution <ArrowRight size={16} stroke={2} aria-hidden="true" />
+                </button>
+                <a href="#features" className={`${classes.btn} ${classes.btnSecondary}`}>
+                  Explore the platform <ChevronDown size={15} stroke={2} aria-hidden="true" />
+                </a>
+              </div>
+              <p className={classes.trust}>
+                <ShieldCheck size={15} stroke={1.7} aria-hidden="true" />
+                <span><strong>ValuePlus services guaranteed</strong></span>
+                <span className={classes.dot} aria-hidden="true">·</span>
+                <span>One private database per institution</span>
+              </p>
+              <StatList />
+            </div>
+
+            <div className={classes.heroVisual}>
+              <BrowserFrame
+                address="arpis.jasadplus.com / broadsheets"
+                label="ARPIS departmental broadsheet screen showing six students, coursework and exam scores, grades and GPA totals, with a verified stamp and grading summary."
+              >
+                <HeroApp />
+              </BrowserFrame>
+            </div>
+          </div>
+        </section>
+
+        <section className={classes.logoCloud} id="sectors" aria-labelledby="sectors-title">
+          <div className={classes.wrap}>
+            <p className={classes.logoCaption} id="sectors-title">Systems and records work delivered across</p>
+            <ul className={classes.logoRow}>
+              {sectors.map((sector) => (
+                <li key={sector.label} className={classes.logoMark}>
+                  <sector.icon size={18} stroke={1.7} aria-hidden="true" />
+                  <span>{sector.label}</span>
                 </li>
               ))}
             </ul>
-          </motion.div>
+          </div>
+        </section>
 
-          <motion.div {...fade(0.12)} className="doc-sheet rounded-2xl p-8" id="contact">
-            <div className="flex items-center gap-3 pb-6 border-b border-line">
-              <img src={jpLogo} alt="JasadPlus logo" className="h-14 object-contain" />
-              <div>
-                <div className="font-display font-semibold text-ink leading-tight">JasadPlus Services International</div>
-                <div className="text-[11px] font-mono tracking-[0.18em] uppercase text-mute">IT Solutions · RC 902237</div>
+        <section className={classes.features} id="features" aria-labelledby="features-title">
+          <div className={classes.wrap}>
+            <div className={classes.sectionHead}>
+              <p className={classes.eyebrow}>02 — The platform</p>
+              <h2 id="features-title" className={classes.sectionTitle}>
+                One platform, <span className={classes.muted}>every official output.</span>
+              </h2>
+              <p className={classes.sectionLede}>
+                Every sheet is calculated from the same records. Import once, enter scores once, and
+                generate the documents your registry signs.
+              </p>
+            </div>
+
+            <article className={classes.featureShowcase}>
+              <div className={classes.featureCopy}>
+                <span className={classes.featureIcon}><FileSpreadsheet size={20} stroke={1.8} aria-hidden="true" /></span>
+                <h3 className={classes.featureTitle}>The exact sheet your registry expects</h3>
+                <p className={classes.featureBody}>
+                  Generate the departmental broadsheet — merged course headers, CW/EX/Total/GP columns,
+                  semester status and GPA/CGPA summaries — then the university results sheet for senate,
+                  student by student. Transcripts and session slips come from the same records, with no
+                  re-entry and no reconciliation.
+                </p>
+                <a href="#onboarding" className={classes.textLink}>
+                  See how generation works <ArrowRight size={14} stroke={2} aria-hidden="true" />
+                </a>
+              </div>
+
+              <div className={classes.featureDemo}>
+                <div className={classes.tabList} role="tablist" aria-label="Official outputs">
+                  {tabs.map((item, index) => (
+                    <button
+                      key={item.id}
+                      ref={(node) => { tabRefs.current[index] = node; }}
+                      id={`output-tab-${item.id}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === index}
+                      aria-controls={`output-panel-${item.id}`}
+                      tabIndex={tab === index ? 0 : -1}
+                      className={`${classes.tab} ${tab === index ? classes.tabActive : ''}`}
+                      onClick={() => setTab(index)}
+                      onKeyDown={(event) => onTabKeyDown(event, index)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                {tabs.map((item, index) => (
+                  <div
+                    key={item.id}
+                    id={`output-panel-${item.id}`}
+                    role="tabpanel"
+                    aria-labelledby={`output-tab-${item.id}`}
+                    hidden={tab !== index}
+                    className={classes.tabPanel}
+                  >
+                    <BrowserFrame
+                      address={item.address}
+                      bodyClass={classes.featureFrameBody}
+                      label={`${item.label} preview`}
+                    >
+                      <div className={classes.panelInner} aria-hidden="true">
+                        <OutputPanel tab={index} />
+                      </div>
+                    </BrowserFrame>
+                  </div>
+                ))}
+              </div>
+            </article>
+
+            <div className={classes.smallGrid}>
+              {smallFeatures.map((feature) => (
+                <article key={feature.title} className={classes.smallCard}>
+                  <span className={classes.smallIcon}><feature.icon size={18} stroke={1.8} aria-hidden="true" /></span>
+                  <h3 className={classes.smallTitle}>{feature.title}</h3>
+                  <p className={classes.smallBody}>{feature.body}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className={classes.process} id="onboarding" aria-labelledby="process-title">
+          <div className={classes.wrap}>
+            <div className={classes.sectionHead}>
+              <p className={classes.eyebrow}>03 — Onboarding</p>
+              <h2 id="process-title" className={classes.sectionTitle}>
+                From records file <span className={classes.muted}>to signed sheet in five steps.</span>
+              </h2>
+              <p className={classes.sectionLede}>
+                No re-entry and no consultants on site. The import is staged: you see exactly what was
+                read from your file and confirm before anything goes live.
+              </p>
+            </div>
+
+            <ol className={classes.stepGrid}>
+              {steps.map((step) => (
+                <li key={step.n} className={classes.step}>
+                  <div className={classes.stepTop}>
+                    <span className={classes.stepNumber}>{step.n}</span>
+                    <span className={classes.stepIcon}><step.icon size={17} stroke={1.8} aria-hidden="true" /></span>
+                  </div>
+                  <h3 className={classes.stepTitle}>{step.title}</h3>
+                  <p className={classes.stepBody}>{step.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className={classes.testimonial} aria-labelledby="standard-title">
+          <div className={classes.wrap}>
+            <div className={classes.quoteBlock}>
+              <p className={classes.eyebrow}>04 — The standard</p>
+              <blockquote className={classes.quote}>
+                <p id="standard-title">
+                  Every result is computed once, checked against the official scale, and ready for the
+                  signature. No re-entry. No reconciliation.
+                </p>
+              </blockquote>
+              <div className={classes.quoteFoot}>
+                <div className={classes.avatars} aria-hidden="true">
+                  <span>RG</span><span>EX</span><span>FC</span>
+                </div>
+                <div className={classes.quoteAttribution}>
+                  <strong>The JasadPlus records standard</strong>
+                  <span>Registry · Exam office · Faculty</span>
+                </div>
               </div>
             </div>
-            <ul className="mt-6 space-y-5 text-[14px]">
-              <li className="flex items-start gap-3.5">
-                <MapPin size={18} className="mt-0.5 shrink-0" style={{ color: RED }} />
-                <div>
-                  <div className="font-semibold text-ink">Head office</div>
-                  <div className="text-mute leading-relaxed mt-0.5">9, Ajasa Street, behind Tafawa Balewa Square Complex, Onikan, Lagos Island, Lagos, Nigeria</div>
-                </div>
-              </li>
-              <li className="flex items-start gap-3.5">
-                <Phone size={18} className="mt-0.5 shrink-0" style={{ color: RED }} />
-                <div>
-                  <div className="font-semibold text-ink">Speak with us</div>
-                  <div className="text-mute mt-0.5">+44 7810558239 · +234 803 530 0989</div>
-                </div>
-              </li>
-              <li className="flex items-start gap-3.5">
-                <Mail size={18} className="mt-0.5 shrink-0" style={{ color: RED }} />
-                <div>
-                  <div className="font-semibold text-ink">Email</div>
-                  <div className="text-mute mt-0.5">info@jasadplus.com · sales@jasadplus.com</div>
-                </div>
-              </li>
-              <li className="flex items-start gap-3.5">
-                <Globe2 size={18} className="mt-0.5 shrink-0" style={{ color: RED }} />
-                <div>
-                  <div className="font-semibold text-ink">Sectors</div>
-                  <div className="text-mute mt-0.5">Education · Government &amp; Waterways · Banking · Hospitality · FMCG</div>
-                </div>
-              </li>
-              <li className="flex items-start gap-3.5">
-                <ExternalLink size={18} className="mt-0.5 shrink-0" style={{ color: RED }} />
-                <div>
-                  <div className="font-semibold text-ink">Social</div>
+          </div>
+        </section>
+
+        <section className={classes.pricing} id="pricing" aria-labelledby="pricing-title">
+          <div className={classes.wrap}>
+            <div className={`${classes.sectionHead} ${classes.centered}`}>
+              <p className={classes.eyebrow}>05 — Plans</p>
+              <h2 id="pricing-title" className={classes.sectionTitle}>
+                Built for one registry <span className={classes.muted}>or a whole system.</span>
+              </h2>
+              <p className={classes.sectionLede}>
+                Deployment is quoted per institution, so the scope matches your records, campuses and
+                support needs. Every plan starts with a staged import review.
+              </p>
+            </div>
+
+            <div className={classes.planGrid}>
+              {plans.map((plan) => (
+                <article key={plan.name} className={`${classes.plan} ${plan.featured ? classes.planFeatured : ''}`}>
+                  {plan.featured && <span className={classes.planFlag}>Recommended</span>}
+                  <h3 className={classes.planName}>{plan.name}</h3>
+                  <p className={classes.planFor}>{plan.for}</p>
+                  <div className={classes.planPrice}>{plan.price}</div>
+                  <p className={classes.planPriceNote}>{plan.priceNote}</p>
+                  <ul className={classes.planFeatures}>
+                    {plan.features.map((feature) => (
+                      <li key={feature}><Check size={14} stroke={2.2} aria-hidden="true" /> {feature}</li>
+                    ))}
+                  </ul>
                   <a
-                    href="https://www.facebook.com/JasadPlus/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group inline-flex items-center gap-1.5 mt-0.5 text-mute hover:text-[#2c5697] transition-colors"
+                    href={mailto(plan.subject)}
+                    className={`${classes.btn} ${plan.featured ? classes.btnPrimary : classes.btnSecondary} ${classes.planAction}`}
                   >
-                    facebook.com/JasadPlus <ExternalLink size={12} className="opacity-60" />
+                    {plan.action} <ArrowRight size={14} stroke={2} aria-hidden="true" />
                   </a>
-                </div>
-              </li>
-            </ul>
-            <button
-              onClick={onEnter}
-              className="mt-8 w-full inline-flex items-center justify-center gap-2 rounded-xl text-white font-semibold px-6 py-4 text-[14.5px] transition-opacity hover:opacity-90"
-              style={{ background: BLUE_DEEP }}
-            >
-              <Printer size={16} /> Your institution is already enrolled? Sign in
-            </button>
-          </motion.div>
-        </div>
-      </section>
+                </article>
+              ))}
+            </div>
+            <p className={classes.planNote}>
+              Every deployment includes the staged import, timestamped backups and staff training.
+              Prices are confirmed after we review your records file.
+            </p>
+          </div>
+        </section>
 
-      {/* ===== CLOSING CTA ===== */}
-      <section className="border-t border-line bg-surface">
-        <div className="max-w-6xl mx-auto px-6 py-16 text-center">
-          <motion.h2 {...fade()} className="font-display text-2xl md:text-3xl font-semibold text-ink tracking-tight">
-            Your results, accurate to the last unit — every session.
-          </motion.h2>
-          <motion.p {...fade(0.08)} className="mt-3 text-mute text-[15px] max-w-xl mx-auto">
-            Sign in to the platform to enter results, generate broadsheets and print official sheets for your institution.
-          </motion.p>
-          <motion.button
-            {...fade(0.16)}
-            onClick={onEnter}
-            className="mt-8 inline-flex items-center gap-2.5 rounded-xl text-white font-semibold px-8 py-4 text-[15px] transition-opacity hover:opacity-90 shadow-lg"
-            style={{ background: RED }}
-          >
-            Sign in <ArrowRight size={17} />
-          </motion.button>
-        </div>
-      </section>
+        <section className={classes.faq} id="faq" aria-labelledby="faq-title">
+          <div className={`${classes.wrap} ${classes.faqGrid}`}>
+            <div className={classes.faqIntro}>
+              <p className={classes.eyebrow}>06 — Questions</p>
+              <h2 id="faq-title" className={classes.sectionTitle}>
+                The details, <span className={classes.muted}>before you commit.</span>
+              </h2>
+              <p className={classes.sectionLede}>
+                If your question is about records, grading or deployment, the answer is probably here.
+                If not, write to the registry team.
+              </p>
+              <a href={`mailto:${INFO}?subject=${encodeURIComponent('ARPIS — a question')}`} className={classes.textLink}>
+                Ask a question <ArrowRight size={14} stroke={2} aria-hidden="true" />
+              </a>
+            </div>
 
-      {/* ===== FOOTER ===== */}
-      <footer style={{ background: BLUE_DEEP }}>
-        <div className="text-white/50 max-w-6xl mx-auto px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <img src={jpLogoWhite} alt={COMPANY} className="h-10 object-contain" />
-          <div className="text-[11.5px] leading-relaxed md:text-right">
-            <div className="text-white/80 font-medium">{COMPANY} — IT Solutions</div>
-            <div className="mt-1">RC 902237 · 9 Ajasa Street, Onikan, Lagos · info@jasadplus.com</div>
-            <div className="mt-3">
-              <button onClick={() => onOpenDoc?.('privacy')} className="text-white/70 hover:text-white transition-colors underline decoration-white/30">Privacy Policy</button>
-              <span className="mx-2 text-white/30">·</span>
-              <button onClick={() => onOpenDoc?.('terms')} className="text-white/70 hover:text-white transition-colors underline decoration-white/30">Terms of Service</button>
+            <div className={classes.faqList}>
+              {faqs.map((item, index) => {
+                const open = openFaq.has(index);
+                return (
+                  <div key={item.q} className={`${classes.faqItem} ${open ? classes.faqItemOpen : ''}`}>
+                    <h3 className={classes.faqQuestion}>
+                      <button
+                        id={`faq-question-${index}`}
+                        type="button"
+                        className={classes.faqButton}
+                        aria-expanded={open}
+                        aria-controls={`faq-answer-${index}`}
+                        onClick={() => toggleFaq(index)}
+                      >
+                        <span>{item.q}</span>
+                        <span className={classes.faqPlus} aria-hidden="true">+</span>
+                      </button>
+                    </h3>
+                    <div
+                      id={`faq-answer-${index}`}
+                      className={classes.faqAnswer}
+                      role="region"
+                      aria-labelledby={`faq-question-${index}`}
+                      aria-hidden={!open}
+                    >
+                      <div className={classes.faqAnswerInner}><p>{item.a}</p></div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section className={classes.closing} aria-labelledby="closing-title">
+          <div className={`${classes.wrap} ${classes.closingInner}`}>
+            <h2 id="closing-title" className={classes.closingTitle}>
+              Your results, accurate to the last unit — every session.
+            </h2>
+            <div className={classes.closingActions}>
+              <button type="button" onClick={onEnter} className={`${classes.btn} ${classes.btnPrimary}`}>
+                Sign in <ArrowRight size={15} stroke={2} aria-hidden="true" />
+              </button>
+              <a href={mailto('a conversation')} className={`${classes.btn} ${classes.btnInverseGhost}`}>
+                Talk to us <ArrowRight size={15} stroke={2} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className={classes.footer} id="company">
+        <div className={classes.wrap}>
+          <div className={classes.footerTop}>
+            <div className={classes.footerBrand}>
+              <img src={jpLogoWhite} alt={COMPANY} className={classes.footerLogo} />
+              <p className={classes.footerCompany}>{COMPANY} — IT Solutions · RC 902237</p>
+              <address className={classes.footerAddress} id="contact">
+                <span><MapPin size={14} stroke={1.8} aria-hidden="true" /> 9 Ajasa Street, behind Tafawa Balewa Square Complex, Onikan, Lagos Island, Lagos, Nigeria</span>
+                <a href="tel:+2348035300989"><Phone size={14} stroke={1.8} aria-hidden="true" /> +44 7810558239 · +234 803 530 0989</a>
+                <a href={`mailto:${INFO}`}><Mail size={14} stroke={1.8} aria-hidden="true" /> {INFO} · {SALES}</a>
+              </address>
+              <div className={classes.socials}>
+                <a href="https://www.facebook.com/JasadPlus/" target="_blank" rel="noreferrer" aria-label="JasadPlus on Facebook" className={classes.socialLink}>
+                  <Facebook size={16} stroke={1.7} aria-hidden="true" />
+                </a>
+                <a href={`mailto:${INFO}`} aria-label="Email JasadPlus" className={classes.socialLink}>
+                  <Mail size={16} stroke={1.7} aria-hidden="true" />
+                </a>
+                <a href="https://jasadplus.com" target="_blank" rel="noreferrer" aria-label="JasadPlus website" className={classes.socialLink}>
+                  <Globe2 size={16} stroke={1.7} aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+
+            <nav className={classes.footerCols} aria-label="Footer">
+              <div>
+                <h3>Platform</h3>
+                <a href="#features">Platform overview</a>
+                <a href="#onboarding">Onboarding</a>
+                <a href="#pricing">Pricing</a>
+                <a href="#faq">FAQ</a>
+              </div>
+              <div>
+                <h3>Company</h3>
+                <a href="#company">Who we are</a>
+                <a href="#delivered">Delivered work</a>
+                <a href="#sectors">Sectors</a>
+                <a href="#contact">Contact</a>
+              </div>
+              <div>
+                <h3>Resources</h3>
+                <button type="button" onClick={onEnter}>Sign in</button>
+                <button type="button" onClick={() => onOpenDoc?.('privacy')}>Privacy Policy</button>
+                <button type="button" onClick={() => onOpenDoc?.('terms')}>Terms of Service</button>
+                <a href={`mailto:${INFO}?subject=${encodeURIComponent('ARPIS — support')}`}>Support</a>
+              </div>
+            </nav>
+          </div>
+
+          <div className={classes.footerDelivered} id="delivered">
+            <h3>Delivered work</h3>
+            <p>ARPIS for colleges of education · integrated student portals · the NIWA national boat-riders licensing platform. Records systems for Nigerian institutions since 2009.</p>
+          </div>
+
+          <div className={classes.footerBottom}>
+            <p>© {new Date().getFullYear()} {COMPANY}. All rights reserved.</p>
+            <p className={classes.footerNote}>Screens use illustrative data. Results are processed in a private database per institution.</p>
+            <div className={classes.footerLegal}>
+              <button type="button" onClick={() => onOpenDoc?.('privacy')}>Privacy</button>
+              <span aria-hidden="true">·</span>
+              <button type="button" onClick={() => onOpenDoc?.('terms')}>Terms</button>
             </div>
           </div>
         </div>

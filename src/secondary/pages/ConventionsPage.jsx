@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Star, Loader2, Info } from 'lucide-react';
+import { Alert, Select } from '@mantine/core';
+import {
+  IconStar as Star,
+  IconInfoCircle as Info,
+} from '@tabler/icons-react';
 import { PageHeader, Button, EmptyState, Spinner } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
+import styles from './ConventionsPage.module.css';
 
 /**
  * Affective & Psychomotor ratings — the form teacher's 1–5 grid per student
  * per term (attendance and remarks live on the published card under Report
  * Cards → Remarks).
  */
-export default function ConventionsPage() {
+export default function ConventionsPage({ myRole }) {
   const [terms, setTerms] = useState([]);
   const [termId, setTermId] = useState('');
   const [classes, setClasses] = useState([]);
@@ -29,11 +33,14 @@ export default function ConventionsPage() {
       if (cr.ok) setClasses(await cr.json());
       if (sr.ok) {
         const sessions = await sr.json();
-        const active = sessions.find((x) => x.is_active) || sessions[0];
-        if (active) {
-          setTerms(active.terms.map((t) => ({ ...t, session: active.session_name })));
-          setTermId((active.terms.find((t) => t.is_current) || active.terms[0] || {}).id || '');
-        }
+        const all = sessions.flatMap((s) => (s.terms || []).map((t) => ({
+          ...t, session: s.session_name, session_active: s.is_active,
+        }))).sort((a, b) => b.session.localeCompare(a.session) || a.term_number - b.term_number);
+        setTerms(all);
+        const current = all.find((t) => t.is_current)
+          || all.find((t) => t.session_active)
+          || all[0];
+        if (current) setTermId(current.id);
       }
     })();
   }, []);
@@ -55,7 +62,7 @@ export default function ConventionsPage() {
     } finally { setLoading(false); }
   }, [termId, classId]);
 
-  useEffect(() => { load(); }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [load]);
 
   const save = async () => {
     if (!grid || busy) return;
@@ -79,6 +86,13 @@ export default function ConventionsPage() {
 
   const setVal = (key, val) => setDraft((p) => ({ ...p, [key]: Number(val) }));
 
+  const classData = (myRole === 'Teacher' ? classes.filter((c) => c.is_form_teacher) : classes)
+    .map((c) => ({ value: String(c.id), label: c.display_name }));
+  const termData = terms.map((t) => ({
+    value: String(t.id),
+    label: `${t.session} · Term ${t.term_number}${t.is_current ? ' · current' : ''}`,
+  }));
+
   return (
     <div>
       <PageHeader
@@ -87,25 +101,27 @@ export default function ConventionsPage() {
         subtitle="The 1–5 ratings that print under each term's report card — punctuality, neatness, handwriting and the rest. Form teachers rate their own class."
       />
 
-      <div className="grid sm:grid-cols-2 gap-2.5 mb-5 max-w-2xl">
-        <select className="field" value={classId} onChange={(e) => setClassId(e.target.value)}>
-          <option value="">Class arm…</option>
-          {classes.map((c) => <option key={c.id} value={c.id}>{c.display_name}</option>)}
-        </select>
-        <select className="field" value={termId} onChange={(e) => setTermId(e.target.value)}>
-          {terms.map((t) => (
-            <option key={t.id} value={t.id}>{t.session} · Term {t.term_number}{t.is_current ? ' · current' : ''}</option>
-          ))}
-        </select>
+      <div className={styles.selectors}>
+        <Select
+          aria-label="Class arm"
+          placeholder="Class arm…"
+          data={classData}
+          value={classId ? String(classId) : null}
+          onChange={(value) => setClassId(value ?? '')}
+        />
+        <Select
+          aria-label="Term"
+          placeholder="Term…"
+          data={termData}
+          value={termId ? String(termId) : null}
+          onChange={(value) => setTermId(value ?? '')}
+        />
       </div>
 
       {banner && (
-        <div className="mb-5 rounded-xl border px-4 py-3 text-[13px]"
-          style={banner.kind === 'ok'
-            ? { borderColor: '#bfe3cd', background: '#edf9f1', color: '#17603c' }
-            : { borderColor: '#f5c6c4', background: '#fdecec', color: '#a4241e' }}>
+        <Alert color={banner.kind === 'ok' ? 'green' : 'red'} variant="light" radius="md" mb="md">
           {banner.text}
-        </div>
+        </Alert>
       )}
 
       {!classId || !termId ? (
@@ -117,56 +133,55 @@ export default function ConventionsPage() {
           hint="Enrol students first — the grid follows the registry." />
       ) : (
         <>
-          <div className="mb-3 rounded-xl border px-4 py-3 text-[12.5px] text-mute flex items-start gap-2"
-            style={{ borderColor: '#e8d9b8', background: '#fdf9ee', color: '#6b5518' }}>
-            <Info size={14} className="mt-0.5 shrink-0" />
-            <span>Rating scale: 1 = rarely … 5 = consistently. Saved ratings apply to every report card for this term.</span>
+          <div className={styles.note}>
+            <Info size={14} className={styles.noteIcon} />
+            <span className={styles.noteText}>Rating scale: 1 = rarely … 5 = consistently. Saved ratings apply to every report card for this term.</span>
           </div>
-          <div className="doc-sheet rounded-xl border border-line overflow-hidden overflow-x-auto">
-            <table className="w-full text-[13px]">
-              <thead>
-                <tr className="text-left text-[11px] font-mono uppercase tracking-[0.08em] text-mute border-b border-line bg-[#fafbfd]">
-                  <th className="px-4 py-3 whitespace-nowrap">Student</th>
-                  {grid.domains.map((d) => (
-                    <th key={d.id} className="px-2 py-3 text-center whitespace-nowrap">
-                      {d.name}
-                      <span className="block text-[9px] normal-case text-mute/70">{d.type}</span>
-                    </th>
+          <div className={`doc-sheet ${styles.sheet}`}>
+            <div className={styles.scroll}>
+              <table className={`ledger ${styles.grid}`}>
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    {grid.domains.map((d) => (
+                      <th key={d.id} className={styles.center}>
+                        <span className={styles.domainName}>{d.name}</span>
+                        <span className={styles.domainType}>{d.type}</span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {grid.students.map((st) => (
+                    <tr key={st.student_id}>
+                      <td>
+                        <span className={styles.studentName}>{st.name}</span>
+                        <span className={styles.admission}>{st.admission_number}</span>
+                      </td>
+                      {grid.domains.map((d) => {
+                        const key = `${st.student_id}:${d.id}`;
+                        return (
+                          <td key={d.id} className={styles.center}>
+                            <select
+                              className={styles.ratingSelect}
+                              value={draft[key] ?? ''}
+                              aria-label={`${st.name} — ${d.name}`}
+                              onChange={(e) => setVal(key, e.target.value)}>
+                              <option value="">—</option>
+                              {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
+                            </select>
+                          </td>
+                        );
+                      })}
+                    </tr>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {grid.students.map((st, i) => (
-                  <motion.tr key={st.student_id}
-                    initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.22, delay: Math.min(i * 0.03, 0.4) }}
-                    className="border-b border-line/70 last:border-0">
-                    <td className="px-4 py-2.5 whitespace-nowrap">
-                      <span className="font-medium text-ink">{st.name}</span>
-                      <span className="block font-mono text-[11px] text-mute">{st.admission_number}</span>
-                    </td>
-                    {grid.domains.map((d) => {
-                      const key = `${st.student_id}:${d.id}`;
-                      return (
-                        <td key={d.id} className="px-2 py-2 text-center">
-                          <select
-                            className="field w-[58px] text-center font-mono text-[13px] px-1"
-                            value={draft[key] ?? ''}
-                            onChange={(e) => setVal(key, e.target.value)}>
-                            <option value="">—</option>
-                            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
-                          </select>
-                        </td>
-                      );
-                    })}
-                  </motion.tr>
-                ))}
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
           </div>
-          <div className="mt-4 flex justify-end">
-            <Button onClick={save} disabled={busy}>
-              {busy ? <Loader2 size={16} className="animate-spin" /> : <Star size={16} />} Save ratings
+          <div className={styles.saveRow}>
+            <Button onClick={save} disabled={busy} icon={Star} loading={busy}>
+              Save ratings
             </Button>
           </div>
         </>

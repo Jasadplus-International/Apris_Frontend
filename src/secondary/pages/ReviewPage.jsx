@@ -1,17 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { ClipboardCheck, Loader2, PlayCircle, RotateCcw, ThumbsUp, Lock, Undo2 } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import {
+  Alert, Group, Paper, Stack, Table, Text,
+} from '@mantine/core';
+import {
+  IconClipboardCheck as ClipboardCheck,
+  IconCirclePlay as PlayCircle,
+  IconRotate as RotateCcw,
+  IconThumbUp as ThumbsUp,
+  IconLock as Lock,
+  IconEye as Eye,
+} from '@tabler/icons-react';
 import { PageHeader, Button, EmptyState, Spinner, Modal } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
+import classes from './ReviewPage.module.css';
 
 const TABS = ['submitted', 'under_review', 'approved', 'returned'];
 const TAB_LABELS = { submitted: 'Waiting for review', under_review: 'Under review', approved: 'Approved', returned: 'Returned' };
 
-const STATUS_STYLE = {
-  submitted: { borderColor: '#dfe4ee', bg: '#eaf2fb', fg: '#24467f' },
-  under_review: { borderColor: '#f0d9a8', bg: '#fdf6e7', fg: '#6b5518' },
-  approved: { borderColor: '#bfe3cd', bg: '#edf9f1', fg: '#17603c' },
-  returned: { borderColor: '#f5c6c4', bg: '#fdecec', fg: '#a4241e' },
+const STATUS_TONE = {
+  submitted: classes.toneInfo,
+  under_review: classes.toneWarning,
+  approved: classes.toneSuccess,
+  returned: classes.toneDanger,
 };
 
 /**
@@ -21,6 +32,7 @@ const STATUS_STYLE = {
  */
 export default function ReviewPage({ myRole }) {
   const isOfficer = myRole === 'ExamOfficer' || myRole === 'SchoolAdmin';
+  const reduce = useReducedMotion();
   const [subs, setSubs] = useState([]);
   const [tab, setTab] = useState('submitted');
   const [loading, setLoading] = useState(true);
@@ -28,6 +40,8 @@ export default function ReviewPage({ myRole }) {
   const [banner, setBanner] = useState(null);
   const [returning, setReturning] = useState(null); // submission for the return modal
   const [comment, setComment] = useState('');
+  // read-only marks drawer — an officer must see the grid before approving it
+  const [viewing, setViewing] = useState(null); // { submission, grid, loading, error }
 
   const load = useCallback(async (t = tab) => {
     setLoading(true);
@@ -53,6 +67,23 @@ export default function ReviewPage({ myRole }) {
     } catch {
       setBanner({ kind: 'err', text: 'Could not reach the server.' });
     } finally { setBusy(null); }
+  };
+
+  const openMarks = async (s) => {
+    setViewing({ submission: s, grid: null, loading: true, error: '' });
+    try {
+      const r = await authFetch(
+        `${API}/api/secondary/scores?class_subject_id=${s.class_subject_id}&term_id=${s.term_id}`);
+      const d = await r.json().catch(() => null);
+      if (!r.ok) {
+        setViewing({ submission: s, grid: null, loading: false,
+          error: d?.detail || 'The marks could not be loaded.' });
+        return;
+      }
+      setViewing({ submission: s, grid: d, loading: false, error: '' });
+    } catch {
+      setViewing({ submission: s, grid: null, loading: false, error: 'Could not reach the server.' });
+    }
   };
 
   const submitReturn = (e) => {
@@ -82,22 +113,29 @@ export default function ReviewPage({ myRole }) {
       />
 
       {banner && (
-        <div className="mb-5 rounded-xl border px-4 py-3 text-[13px] flex items-start gap-2"
-          style={banner.kind === 'ok'
-            ? { borderColor: '#bfe3cd', background: '#edf9f1', color: '#17603c' }
-            : { borderColor: '#f5c6c4', background: '#fdecec', color: '#a4241e' }}>
-          <span className="flex-1">{banner.text}</span>
-          <button onClick={() => setBanner(null)} className="text-[12px] underline shrink-0 opacity-70 hover:opacity-100">dismiss</button>
-        </div>
+        <Alert
+          color={banner.kind === 'ok' ? 'green' : 'red'}
+          variant="light"
+          radius="md"
+          mb="md"
+        >
+          <Group gap="sm" wrap="nowrap" align="flex-start">
+            <Text component="span" size="sm" style={{ flex: 1 }}>{banner.text}</Text>
+            <button type="button" onClick={() => setBanner(null)} className={classes.dismiss}>dismiss</button>
+          </Group>
+        </Alert>
       )}
 
       {/* status tabs */}
-      <div className="flex flex-wrap gap-2 mb-5">
+      <div className={classes.tabs} role="group" aria-label="Submission status">
         {TABS.map((t) => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`rounded-full px-4 py-2 text-[12.5px] font-semibold border transition-colors ${
-              tab === t ? 'text-white' : 'bg-white text-mute border-line hover:text-ink hover:border-ink/20'}`}
-            style={tab === t ? { background: '#101e38', borderColor: '#101e38' } : null}>
+          <button
+            key={t}
+            type="button"
+            aria-pressed={tab === t}
+            onClick={() => setTab(t)}
+            className={`${classes.tab} ${tab === t ? classes.tabActive : ''}`}
+          >
             {TAB_LABELS[t]}
           </button>
         ))}
@@ -107,70 +145,181 @@ export default function ReviewPage({ myRole }) {
         <EmptyState icon={ClipboardCheck} title={`Nothing ${TAB_LABELS[tab].toLowerCase()}`}
           hint="Teachers hand in batches from Score Entry — they show up here." />
       ) : (
-        <div className="space-y-3">
+        <div className={classes.list}>
           {subs.map((s, i) => (
             <motion.div key={s.id}
-              initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: Math.min(i * 0.04, 0.4) }}
-              className="doc-sheet rounded-xl border border-line p-4 sm:p-5">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-mono uppercase tracking-wide"
-                  style={{ borderColor: STATUS_STYLE[s.status]?.borderColor, background: STATUS_STYLE[s.status]?.bg, color: STATUS_STYLE[s.status]?.fg }}>
-                  <Lock size={11} /> {String(s.status).replace('_', ' ')}
-                </span>
-                <span className="font-medium text-ink text-[14px]">{s.subject}</span>
-                <span className="text-[13px] text-mute">{s.class} · Term {s.term} · {s.session}</span>
-                <span className="text-[12px] text-mute ml-auto font-mono">{s.marks}/{s.students} marks</span>
-              </div>
-              <div className="mt-2 text-[12px] text-mute">
-                Entered by {s.entered_by}
-                {s.reviewed_by && <> · reviewed by <b>{s.reviewed_by}</b></>}
-                {s.comment && <> · <b>{s.comment}</b></>}
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2.5">
-                {s.status === 'submitted' && (
-                  <Button icon={PlayCircle} onClick={() => act(s.id, 'start-review')} disabled={busy === s.id + 'start-review'}>
-                    {busy === s.id + 'start-review' ? <Loader2 size={16} className="animate-spin" /> : null} Start review
+              initial={reduce ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduce ? 0 : 0.3, delay: reduce ? 0 : Math.min(i * 0.04, 0.4) }}
+            >
+              <Paper withBorder p="md">
+                <div className={classes.cardHead}>
+                  <span className={`${classes.statusPill} ${STATUS_TONE[s.status] || ''}`}>
+                    <Lock size={11} /> {String(s.status).replace('_', ' ')}
+                  </span>
+                  <span className={classes.subject}>{s.subject}</span>
+                  <span className={classes.meta}>{s.class} · Term {s.term} · {s.session}</span>
+                  <span className={classes.marks}>
+                    {s.complete_students ?? 0} of {s.students} students complete
+                    {' · '}{s.marks} of {s.students * Math.max(1, s.components || 1)} marks
+                  </span>
+                </div>
+                <div className={classes.byline}>
+                  Entered by {s.entered_by}
+                  {s.reviewed_by && <> · reviewed by <b>{s.reviewed_by}</b></>}
+                  {s.comment && <> · <b>{s.comment}</b></>}
+                </div>
+                <div className={classes.actions}>
+                  <Button variant="ghost" icon={Eye} onClick={() => openMarks(s)}>
+                    View marks
                   </Button>
-                )}
-                {s.status === 'under_review' && (
-                  <>
-                    <Button icon={ThumbsUp} onClick={() => act(s.id, 'approve')} disabled={busy === s.id + 'approve'}>
-                      {busy === s.id + 'approve' ? <Loader2 size={16} className="animate-spin" /> : null} Approve
+                  {s.status === 'submitted' && (
+                    <Button icon={PlayCircle} onClick={() => act(s.id, 'start-review')} disabled={busy === s.id + 'start-review'}
+                      loading={busy === s.id + 'start-review'}>
+                      Start review
                     </Button>
-                    <Button variant="ghost" icon={RotateCcw} onClick={() => { setReturning(s); setComment(''); }}>Return with note</Button>
-                  </>
-                )}
-                {(s.status === 'approved' || s.status === 'under_review') && (
-                  <span className="inline-flex items-center gap-1.5 text-[12px] text-mute cursor-default" title="Publishing arrives with report cards">
-                    <Undo2 size={13} /> Return also available
-                  </span>
-                )}
-                {s.status === 'approved' && (
-                  <span className="inline-flex items-center text-[12px] font-medium" style={{ color: '#17603c' }}>
-                    Approved — ready to publish
-                  </span>
-                )}
-              </div>
+                  )}
+                  {s.status === 'under_review' && (
+                    <>
+                      <Button icon={ThumbsUp} onClick={() => act(s.id, 'approve')} disabled={busy === s.id + 'approve'}
+                        loading={busy === s.id + 'approve'}>
+                        Approve
+                      </Button>
+                      <Button variant="ghost" icon={RotateCcw} onClick={() => { setReturning(s); setComment(''); }}>Return with note</Button>
+                    </>
+                  )}
+                  {s.status === 'approved' && (
+                    <>
+                      {/* the backend accepts return-on-approved (submitted / under_review / approved → returned) */}
+                      <Button variant="ghost" icon={RotateCcw} onClick={() => { setReturning(s); setComment(''); }}>Return with note</Button>
+                      <span className={classes.approvedNote}>
+                        Approved — ready to publish
+                      </span>
+                    </>
+                  )}
+                </div>
+              </Paper>
             </motion.div>
           ))}
         </div>
       )}
 
+      {/* read-only marks drawer */}
+      <Modal
+        open={!!viewing}
+        onClose={() => setViewing(null)}
+        wide
+        title={viewing
+          ? `${viewing.submission.subject} — ${viewing.submission.class}, Term ${viewing.submission.term}`
+          : ''}
+      >
+        {viewing && (
+          <div className={classes.marksWrap}>
+            <div className={classes.marksMeta}>
+              <span className={`${classes.statusPill} ${STATUS_TONE[viewing.submission.status] || ''}`}>
+                <Lock size={11} /> {String(viewing.submission.status).replace('_', ' ')}
+              </span>
+              <span>{viewing.submission.session}</span>
+              <span>Entered by {viewing.submission.entered_by}</span>
+              {viewing.submission.reviewed_by && <span>Reviewed by {viewing.submission.reviewed_by}</span>}
+            </div>
+            {viewing.submission.comment && (
+              <Alert color="yellow" variant="light" radius="md" p="sm">
+                <Text size="sm"><b>Officer's note:</b> {viewing.submission.comment}</Text>
+              </Alert>
+            )}
+            {viewing.loading ? <Spinner label="Loading the marks…" /> : viewing.error ? (
+              <Alert color="red" variant="light" radius="md">{viewing.error}</Alert>
+            ) : viewing.grid && (
+              <>
+                <div className={classes.marksScroll}>
+                  <Table verticalSpacing="xs" horizontalSpacing="sm" className={classes.marksTable}>
+                    <Table.Thead>
+                      <Table.Tr>
+                        <Table.Th>Student</Table.Th>
+                        <Table.Th>Admission №</Table.Th>
+                        {viewing.grid.components.map((c) => (
+                          <Table.Th key={c.id} className={classes.num}>
+                            {c.component_name}
+                            <span className={classes.maxLabel}>max {c.max_score}</span>
+                          </Table.Th>
+                        ))}
+                        <Table.Th className={classes.num}>Total</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {viewing.grid.students.map((st) => {
+                        const vals = viewing.grid.components.map((c) => st.values?.[c.id]);
+                        const entered = vals.filter((v) => v !== null && v !== undefined);
+                        const total = entered.reduce((a, b) => a + Number(b), 0);
+                        return (
+                          <Table.Tr key={st.student_id}>
+                            <Table.Td className={classes.student}>{st.name}</Table.Td>
+                            <Table.Td className={classes.admission}>{st.admission_number}</Table.Td>
+                            {viewing.grid.components.map((c) => (
+                              <Table.Td key={c.id} className={classes.num}>
+                                {st.values?.[c.id] ?? '—'}
+                              </Table.Td>
+                            ))}
+                            <Table.Td className={`${classes.num} ${classes.total}`}>
+                              {entered.length ? total.toFixed(1) : '—'}
+                            </Table.Td>
+                          </Table.Tr>
+                        );
+                      })}
+                    </Table.Tbody>
+                  </Table>
+                </div>
+                <Text size="xs" c="dimmed">
+                  Blanks mean “not taken” and are not scored as zero. Component maxima come from the
+                  school's current assessment scheme.
+                </Text>
+              </>
+            )}
+            <Group justify="flex-end" gap="sm" className={classes.marksActions}>
+              <Button variant="ghost" onClick={() => setViewing(null)}>Close</Button>
+              {viewing.submission.status === 'under_review' && (
+                <>
+                  <Button variant="ghost" icon={RotateCcw} onClick={() => {
+                    const s = viewing.submission;
+                    setViewing(null);
+                    setReturning(s);
+                    setComment('');
+                  }}>
+                    Return with note
+                  </Button>
+                  <Button icon={ThumbsUp} loading={busy === viewing.submission.id + 'approve'}
+                    onClick={async () => {
+                      const s = viewing.submission;
+                      await act(s.id, 'approve');
+                      setViewing(null);
+                    }}>
+                    Approve this batch
+                  </Button>
+                </>
+              )}
+            </Group>
+          </div>
+        )}
+      </Modal>
+
       {/* return modal */}
       <Modal open={!!returning} onClose={() => setReturning(null)} title={`Return ${returning?.subject || ''} for correction`}>
-        <form onSubmit={submitReturn} className="space-y-4">
-          <p className="text-[13px] text-mute">
-            The batch goes back to the teacher as a correctable draft. Tell them what to fix.
-          </p>
-          <textarea autoFocus rows={3} className="field" placeholder="e.g. Check the Third CA marks for the last five students…"
-            value={comment} onChange={(e) => setComment(e.target.value)} />
-          <div className="flex justify-end gap-2.5">
-            <Button type="button" variant="ghost" onClick={() => setReturning(null)}>Cancel</Button>
-            <Button type="submit" disabled={comment.trim().length < 3 || busy === returning?.id + 'return'}>
-              <RotateCcw size={16} /> Return with note
-            </Button>
-          </div>
+        <form onSubmit={submitReturn}>
+          <Stack gap="md">
+            <p className={classes.hint}>
+              The batch goes back to the teacher as a correctable draft. Tell them what to fix.
+            </p>
+            <textarea autoFocus rows={3} className={classes.textarea}
+              placeholder="e.g. Check the Third CA marks for the last five students…"
+              value={comment} onChange={(e) => setComment(e.target.value)} />
+            <Group justify="flex-end" gap="sm">
+              <Button type="button" variant="ghost" onClick={() => setReturning(null)}>Cancel</Button>
+              <Button type="submit" icon={RotateCcw} disabled={comment.trim().length < 3 || busy === returning?.id + 'return'}>
+                Return with note
+              </Button>
+            </Group>
+          </Stack>
         </form>
       </Modal>
     </div>

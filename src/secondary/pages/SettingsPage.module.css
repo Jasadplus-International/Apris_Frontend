@@ -1,0 +1,142 @@
+.banner {
+  max-width: 820px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-5);
+  max-width: 820px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: var(--jp-font-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.sectionHint {
+  margin: 0 0 var(--jp-space-3);
+  font-size: 12px;
+  color: var(--jp-muted);
+}
+
+.headIcon {
+  color: var(--jp-muted);
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--jp-muted);
+}
+
+.weightInput {
+  width: 76px;
+}
+
+.mt3 {
+  margin-top: var(--jp-space-3);
+}
+
+.span2 {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .span2 {
+    grid-column: auto;
+  }
+}
+
+/* ---- school identity ----------------------------------------------------- */
+.identityCard {
+  max-width: 820px;
+}
+
+.identityRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--jp-space-5);
+}
+
+.logoBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.logoPreview {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  padding: 6px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+  background: #fff;
+}
+
+.logoEmpty {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  width: 104px;
+  height: 104px;
+  border: 1px dashed var(--jp-border-strong);
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-surface-2);
+  color: var(--jp-faint);
+  font-size: 11px;
+}
+
+.uploadLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--jp-border-strong);
+  border-radius: var(--jp-radius-sm);
+  background: var(--jp-surface);
+  color: var(--jp-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.uploadLabel:hover {
+  background: var(--jp-surface-2);
+}
+
+.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.removeLogo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--jp-radius-sm);
+  background: none;
+  color: var(--jp-danger);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.removeLogo:hover {
+  background: var(--jp-danger-soft);
+}
+
+.identityFields {
+  flex: 1 1 320px;
+  min-width: 0;
+}

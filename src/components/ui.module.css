@@ -1,0 +1,225 @@
+/* Shared presentation primitives — Mantine handles behaviour, this module
+   handles the JasadPlus look. */
+
+/* ---- page header --------------------------------------------------------- */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--jp-space-4);
+  margin-bottom: var(--jp-space-6);
+}
+
+.headerMain {
+  min-width: 0;
+}
+
+.eyebrowRow {
+  display: flex;
+  align-items: center;
+  gap: var(--jp-space-2);
+  margin-bottom: 6px;
+}
+
+.rule {
+  display: inline-block;
+  width: 24px;
+  height: 1px;
+  background: var(--jp-text);
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--jp-font-sans);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--jp-muted);
+  line-height: 1.4;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--jp-font-display);
+  font-size: clamp(1.6rem, 1.35rem + 1vw, 2.05rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--jp-text);
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  color: var(--jp-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 72ch;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jp-space-2);
+}
+
+/* ---- stat tile ----------------------------------------------------------- */
+.stat {
+  height: 100%;
+  transition:
+    border-color var(--jp-dur) var(--jp-ease-standard),
+    box-shadow var(--jp-dur) var(--jp-ease-standard),
+    transform var(--jp-dur) var(--jp-ease-standard);
+}
+
+.stat:hover {
+  border-color: var(--jp-border-strong);
+  box-shadow: var(--jp-shadow-md);
+  transform: translateY(-1px);
+}
+
+.statIcon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--jp-radius-md);
+  background: var(--jp-surface-3);
+  color: var(--jp-text-2);
+}
+
+.statIconAccent {
+  background: var(--jp-brand-soft);
+  color: var(--jp-brand);
+}
+
+.statLabel {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--jp-muted);
+  line-height: 1.3;
+}
+
+.statValue {
+  margin: 2px 0 0;
+  font-family: var(--jp-font-display);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--jp-text);
+}
+
+.statNote {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--jp-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- empty state --------------------------------------------------------- */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 56px 16px;
+  text-align: center;
+  user-select: none;
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 6px;
+  border-radius: var(--jp-radius-pill);
+  background: var(--jp-surface-3);
+  color: var(--jp-muted);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-family: var(--jp-font-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.emptyHint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--jp-muted);
+  max-width: 46ch;
+}
+
+.emptyAction {
+  margin-top: 12px;
+}
+
+/* ---- status badge -------------------------------------------------------- */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--jp-radius-xs);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.6;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.statusNeutral {
+  background: var(--jp-surface-3);
+  color: var(--jp-text-2);
+  border-color: var(--jp-border);
+}
+.statusSuccess {
+  background: var(--jp-success-soft);
+  color: var(--jp-success);
+  border-color: color-mix(in srgb, var(--jp-success) 24%, transparent);
+}
+.statusWarning {
+  background: var(--jp-warning-soft);
+  color: var(--jp-warning);
+  border-color: color-mix(in srgb, var(--jp-warning) 26%, transparent);
+}
+.statusDanger {
+  background: var(--jp-danger-soft);
+  color: var(--jp-danger);
+  border-color: color-mix(in srgb, var(--jp-danger) 24%, transparent);
+}
+.statusInfo {
+  background: var(--jp-info-soft);
+  color: var(--jp-info);
+  border-color: color-mix(in srgb, var(--jp-info) 24%, transparent);
+}
+.statusBrand {
+  background: var(--jp-brand-soft);
+  color: var(--jp-brand);
+  border-color: color-mix(in srgb, var(--jp-brand) 26%, transparent);
+}
+
+/* ---- spinner ------------------------------------------------------------- */
+.spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 64px 16px;
+  color: var(--jp-muted);
+  font-size: 13px;
+}

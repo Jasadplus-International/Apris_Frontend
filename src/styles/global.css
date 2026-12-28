@@ -1,0 +1,198 @@
+/* ============================================================================
+   JasadPlus global baseline
+   ----------------------------------------------------------------------------
+   Mantine supplies the component layer; this file only sets the document
+   baseline, the document/ledger primitives used by official records, and the
+   small number of cross-cutting overrides (scrollbars, focus, print, AG Grid).
+   No utility framework and no Tailwind.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--jp-bg);
+  color: var(--jp-text);
+  font-family: var(--jp-font-sans);
+  font-size: var(--jp-text-md);
+  line-height: 1.55;
+  transition: background-color var(--jp-dur) var(--jp-ease-standard);
+}
+
+#root {
+  min-height: 100%;
+}
+
+::selection {
+  background: var(--jp-brand-soft-hover);
+  color: var(--jp-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--jp-brand);
+  outline-offset: 2px;
+  border-radius: var(--jp-radius-xs);
+}
+
+/* ---- scrollbars ---------------------------------------------------------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--jp-border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--jp-border-strong);
+  border-radius: var(--jp-radius-pill);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--jp-muted);
+  background-clip: content-box;
+}
+
+/* ---- official record primitives -----------------------------------------
+   Shared by transcripts, session slips and broadsheet previews: the recurring
+   "official record sheet" look, expressed with tokens so it themes cleanly. */
+.ledger {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13.5px;
+  color: var(--jp-text);
+}
+.ledger thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--jp-surface-2);
+  border-bottom: 1px solid var(--jp-border);
+  color: var(--jp-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  text-align: left;
+  padding: 10px 14px;
+  white-space: nowrap;
+}
+.ledger tbody td {
+  border-bottom: 1px solid var(--jp-border);
+  padding: 10px 14px;
+  vertical-align: middle;
+}
+.ledger tbody tr {
+  transition: background-color var(--jp-dur-fast) var(--jp-ease-standard);
+}
+.ledger tbody tr:hover {
+  background: var(--jp-surface-2);
+}
+.ledger tfoot td {
+  border-top: 1px solid var(--jp-border-strong);
+  padding: 10px 14px;
+  font-weight: 600;
+}
+
+.doc-sheet {
+  background: var(--jp-surface);
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-lg);
+  box-shadow: var(--jp-shadow-sm);
+  overflow-x: auto;
+}
+
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--jp-radius-xs);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.jp-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.jp-mono {
+  font-family: var(--jp-font-mono);
+}
+
+/* ---- AG Grid ------------------------------------------------------------- */
+.ag-root-wrapper {
+  border-radius: var(--jp-radius-lg);
+  border: 1px solid var(--jp-border);
+  overflow: hidden;
+}
+.jp-grid-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 32px 16px;
+  color: var(--jp-muted);
+  text-align: center;
+  font-family: var(--jp-font-sans);
+}
+.jp-grid-empty strong {
+  color: var(--jp-text);
+  font-weight: 600;
+  font-size: 14px;
+}
+.jp-grid-empty span {
+  font-size: 12.5px;
+}
+.ag-row {
+  cursor: pointer;
+}
+.ag-header-cell.jp-actions-header .ag-header-cell-label {
+  justify-content: flex-end;
+}
+
+/* ---- print: keep official documents clean -------------------------------- */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .jp-no-print {
+    display: none !important;
+  }
+  .doc-sheet {
+    border: 0;
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

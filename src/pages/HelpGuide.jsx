@@ -1,12 +1,12 @@
 ﻿import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'motion/react';
 import {
-  LifeBuoy, Upload, ClipboardEdit, FileSpreadsheet, ScrollText, Users,
-  ShieldCheck, KeyRound, Database, ChevronDown, ChevronUp, Building2,
-} from 'lucide-react';
-
-const BRAND_BLUE = '#2c5697';
-const RED = '#c8282c';
+  IconLifebuoy as LifeBuoy, IconUpload as Upload, IconClipboardText as ClipboardEdit,
+  IconFileSpreadsheet as FileSpreadsheet, IconUsers as Users,
+  IconShieldCheck as ShieldCheck, IconDatabase as Database, IconChevronDown as ChevronDown,
+  IconChevronUp as ChevronUp, IconBuilding as Building2,
+} from '@tabler/icons-react';
+import classes from './HelpGuide.module.css';
 
 const SECTIONS = [
   {
@@ -48,7 +48,7 @@ const SECTIONS = [
     icon: Users,
     body: [
       { h: 'User accounts', p: 'Admins and Developers create staff accounts with four roles: Admin, Developer, Lecturer, Standard. Reset passwords, change roles, deactivate leavers (the last active Admin of an institution can never be demoted or locked out).' },
-      { h: 'Your two-factor sign-in', p: 'In User accounts → "My sign-in security": scan the QR code with any authenticator app (Google Authenticator, Microsoft Authenticator, Authy), enter one code to switch MFA on. From then on, sign-in asks for a 6-digit code after your password. Disable it the same way with one confirming code.' },
+      { h: 'Your two-factor sign-in', p: 'On the User accounts page, find the "Two-factor sign-in" security card: click Enable, scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, Authy) and enter one code to switch it on. Sign-in then asks for a 6-digit code after your password. Disabling asks for a current code to confirm.' },
     ],
   },
   {
@@ -61,28 +61,30 @@ const SECTIONS = [
   },
 ];
 
-export default function HelpGuide({ myRole, onDone }) {
+export default function HelpGuide({ onDone }) {
   const [open, setOpen] = useState(0);
+  const reduce = useReducedMotion();
 
   const toggle = (i) => setOpen(open === i ? -1 : i);
 
   return (
     <div>
-      <div className="bg-ink text-white rounded-xl p-6 sm:p-8 mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl grid place-items-center shrink-0" style={{ background: RED }}>
-            <LifeBuoy size={19} className="text-white" strokeWidth={2} />
+      <div className={classes.hero}>
+        <div className={classes.heroRow}>
+          <div className={classes.brandMark}>
+            <LifeBuoy size={19} stroke={2} />
           </div>
-          <div className="flex-1 min-w-0">
-            <h1 className="font-display text-xl font-semibold tracking-tight">Help guide</h1>
-            <p className="text-[12px] text-white/55 mt-0.5">
+          <div className={classes.heroText}>
+            <h1 className={classes.heroTitle}>Help guide</h1>
+            <p className={classes.heroSub}>
               ARPIS — a product of JasadPlus Services International · how to run every part of the platform
             </p>
           </div>
           {onDone && (
             <button
+              type="button"
               onClick={onDone}
-              className="shrink-0 rounded-lg border border-white/25 hover:border-white/50 px-4 py-2 text-[12.5px] font-semibold text-white transition-colors"
+              className={classes.heroBtn}
             >
               Go to dashboard
             </button>
@@ -90,34 +92,40 @@ export default function HelpGuide({ myRole, onDone }) {
         </div>
       </div>
 
-      <div className="space-y-3 max-w-3xl">
+      <div className={classes.sectionList}>
         {SECTIONS.map((section, i) => (
           <motion.div
             key={section.title}
-            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-            className="doc-sheet rounded-xl overflow-hidden"
+            initial={reduce ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: reduce ? 0 : i * 0.05 }}
+            className={classes.section}
           >
             <button
+              type="button"
               onClick={() => toggle(i)}
-              className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-[#f8fafd] transition-colors"
+              aria-expanded={open === i}
+              className={classes.sectionBtn}
             >
-              <span className="inline-flex items-center gap-3 min-w-0">
-                <span className="w-9 h-9 rounded-lg grid place-items-center shrink-0" style={{ background: '#e8eef8' }}>
-                  <section.icon size={17} style={{ color: BRAND_BLUE }} strokeWidth={2} />
+              <span className={classes.sectionLabel}>
+                <span className={classes.sectionIcon}>
+                  <section.icon size={17} stroke={2} />
                 </span>
-                <span className="font-display text-[16px] font-semibold text-ink">{section.title}</span>
+                <span className={classes.sectionTitle}>{section.title}</span>
               </span>
-              {open === i ? <ChevronUp size={15} className="text-mute shrink-0" /> : <ChevronDown size={15} className="text-mute shrink-0" />}
+              {open === i
+                ? <ChevronUp size={15} className={classes.chevron} />
+                : <ChevronDown size={15} className={classes.chevron} />}
             </button>
             {open === i && (
-              <div className="px-5 pb-5 pt-2 space-y-4 border-t border-line">
+              <div className={classes.sectionBody}>
                 {section.body.map((entry) => (
                   <div key={entry.h}>
-                    <h3 className="font-semibold text-[13.5px] text-ink">{entry.h}</h3>
-                    <p className="text-[13px] text-mute leading-relaxed mt-1">{entry.p}</p>
+                    <h3 className={classes.entryH}>{entry.h}</h3>
+                    <p className={classes.entryP}>{entry.p}</p>
                     {entry.next && (
-                      <p className="text-[12px] text-mute leading-relaxed mt-2 flex items-start gap-2">
-                        <Database size={13} className="mt-0.5 shrink-0" /> {entry.next}
+                      <p className={classes.entryNext}>
+                        <Database size={13} className={classes.nextIcon} /> {entry.next}
                       </p>
                     )}
                   </div>
@@ -128,9 +136,9 @@ export default function HelpGuide({ myRole, onDone }) {
         ))}
       </div>
 
-      <div className="mt-8 doc-sheet rounded-xl p-5 text-[12px] text-mute leading-relaxed max-w-3xl">
+      <div className={classes.contact}>
         <p>
-          <b className="text-ink">Still stuck?</b> Contact the platform team —
+          <b className={classes.contactStrong}>Still stuck?</b> Contact the platform team —
           JasadPlus Services International Limited (RC 902237), 9 Ajasa Street, Onikan, Lagos Island ·
           +44 7810558239 · +234 803 530 0989 · info@jasadplus.com. <i>ValuePlus Services Guaranteed.</i>
         </p>
