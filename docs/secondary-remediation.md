@@ -176,6 +176,51 @@ figure or promotion verdict must be defensible before we add anything new.**
   8010 (the frontend proxy target); `python main.py` also binds 8010 instead
   of the unrelated 8000 service.
 
+### 16. Review pass — correctness and the next features (this batch)
+
+**Score entry**
+- **Pasted blocks keep their rows.** A blank line inside a pasted Excel block is
+  a student with no mark; it is preserved, and only the trailing newline's empty
+  line is dropped. Marks can no longer shift onto the wrong student.
+- **No silent rewriting of marks.** Commas and minus signs are rejected with an
+  error (the raw text stays visible to correct), instead of being stripped into
+  a different number. One-decimal and maximum checks are unchanged.
+- **Unsaved work is protected.** Changing class arm, subject or term asks first;
+  leaving the page (menu, hash edit, sign-out) and closing the tab warn too.
+  The same guard covers the attendance register's class/date change.
+
+**Access and money**
+- **Menu restrictions are route restrictions.** Typing `#/secondary/settings`,
+  `promotion`, `staff`, `fees`, `agents`, `audit`, `reportcards` or `review`
+  without the matching role shows an access-denied pane instead of the page.
+- **Payments are voided, never deleted.** New
+  `POST /fees/payments/{id}/void` records who and why; `DELETE` now answers 405.
+  Voided receipts stay in the history (struck through, with the reason) and stop
+  counting towards the balance.
+- **Report Cards no longer confuse a load failure with an unpublished term.**
+  Only a 404 shows the publishing call-to-action; any other failure shows the
+  server's message with a retry.
+
+**New**
+- **First-sign-in password change.** The Account page (all school roles) calls
+  the existing `/api/auth/secondary/change-password`. Created/reset accounts
+  carry `must_change_password`; the token's `mcp` claim makes every other
+  secondary endpoint refuse until it is cleared, and the shell shows a
+  non-dismissable change-password gate.
+- **Bulk report cards.** `GET /results/term/{term_id}/report-cards.zip` bundles
+  every published card in one download (optionally one class arm). A card that
+  fails to render is counted and skipped; the rest are delivered.
+- **Missing-marks warning before approval.** Approving a batch now opens a
+  confirmation that states how many marks are blank (and how many students are
+  incomplete) before the batch locks.
+- **Printable class broadsheet.** Report Cards has “Print class broadsheet”:
+  students × subjects with totals, averages, positions and verdicts, printable
+  in A4 landscape from the same published snapshot the CSV uses.
+- **QR verification on report cards.** Every generated card (download, ZIP,
+  email, parent portal) prints a QR that opens a public signed verification page
+  showing the school, student, class, term, totals, average and position. The
+  token is signed, cannot be forged, and the page reflects withdrawal.
+
 ## Verification performed
 
 - `npm run build` — passes.
@@ -224,8 +269,6 @@ These are not forgotten; they are the next order of work.
   and exposed.
 - **Attendance statuses** late / excused, which need a schema and register
   change.
-- **Bulk PDF ZIP** for report cards instead of ten sequential browser
-  downloads.
 - **SMS confirmation/cost preview/delivery log** before any bulk send.
 
 ### Release 2 — run the school day
@@ -245,8 +288,8 @@ These are not forgotten; they are the next order of work.
   and `set-state-in-effect`.
 - Add Playwright smoke tests for enrol → assign → enter → review → publish →
   parent views, plus backend calculation tests in CI.
-- Add a secondary Account & Security page so the “MFA for staff logins”
-  marketing claim is actually available to secondary staff.
+- Add MFA enrolment to the secondary Account page — the password change and
+  first-sign-in gate are in; staff two-factor is not yet offered there.
 - Demo-data reconciliation: one complete school story with no 404/401 assets
   and no “40/10” style figures.
 

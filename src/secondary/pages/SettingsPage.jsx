@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Alert, Group, NumberInput, Paper, Select, SimpleGrid, Text, TextInput,
+  Alert, Checkbox, Group, NumberInput, Paper, Select, SimpleGrid, Text, Textarea, TextInput,
 } from '@mantine/core';
 import {
   IconAdjustments as Settings2, IconCircleCheck as CheckCircle2,
@@ -62,6 +62,9 @@ export default function SettingsPage({ myRole }) {
         core_pass_at: d.promotion?.core_pass_at ?? 50,
         core_subjects: (d.promotion?.core_subjects || []).join(', '),
         admission_prefix: d.admission_prefix || 'ADM',
+        absence_policy: d.absence_policy || 'A student recorded Absent for a subject has every missing assessment component counted as zero.',
+        exemption_policy: d.exemption_policy || 'An Exempt subject is omitted from the student\u2019s average, position and promotion verdict.',
+        status_policy_approved: d.status_policy_approved === true,
         attendance_required_pct: d.attendance_required_pct ?? 90,
         school_phone: d.school_phone || '',
         school_email: d.school_email || '',
@@ -108,6 +111,11 @@ export default function SettingsPage({ myRole }) {
       setBanner({ kind: 'err', text: 'List at least one core subject.' });
       return;
     }
+    if (form.status_policy_approved
+      && (!form.absence_policy.trim() || !form.exemption_policy.trim())) {
+      setBanner({ kind: 'err', text: 'Write both Absent and Exempt rules before approving them.' });
+      return;
+    }
     setBusy(true); setBanner(null);
     try {
       const payload = {
@@ -127,6 +135,9 @@ export default function SettingsPage({ myRole }) {
           core_subjects: form.core_subjects.split(',').map((x) => x.trim()).filter(Boolean),
         },
         admission_prefix: form.admission_prefix,
+        absence_policy: form.absence_policy.trim(),
+        exemption_policy: form.exemption_policy.trim(),
+        status_policy_approved: !!form.status_policy_approved,
         attendance_required_pct: form.attendance_required_pct,
         school_phone: form.school_phone.trim(),
         school_email: form.school_email.trim(),
@@ -510,6 +521,49 @@ export default function SettingsPage({ myRole }) {
               />
             </div>
           </SimpleGrid>
+        </Paper>
+
+        {/* absence / exemption policy */}
+        <Paper withBorder p="lg" radius="lg">
+          <Text className={classes.sectionTitle} mb={4}>Absence &amp; exemption rules</Text>
+          <Text className={classes.sectionHint} mb="md">
+            Score Entry cannot record an Absent or Exempt decision until the school approves these
+            rules. Only a School Administrator can set the decisions; every change is audited with
+            who, when and why.
+          </Text>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+            <div>
+              <Label>Absent rule</Label>
+              <Textarea
+                value={form.absence_policy}
+                disabled={!isAdmin}
+                autosize
+                minRows={2}
+                maxLength={240}
+                onChange={(e) => setForm({ ...form, absence_policy: e.currentTarget.value })}
+                aria-label="Absent rule"
+              />
+            </div>
+            <div>
+              <Label>Exempt rule</Label>
+              <Textarea
+                value={form.exemption_policy}
+                disabled={!isAdmin}
+                autosize
+                minRows={2}
+                maxLength={240}
+                onChange={(e) => setForm({ ...form, exemption_policy: e.currentTarget.value })}
+                aria-label="Exempt rule"
+              />
+            </div>
+          </SimpleGrid>
+          <Checkbox
+            mt="md"
+            checked={!!form.status_policy_approved}
+            disabled={!isAdmin}
+            onChange={(e) => setForm({ ...form, status_policy_approved: e.currentTarget.checked })}
+            label="The school has approved these Absent and Exempt rules"
+          />
         </Paper>
 
         {/* records */}

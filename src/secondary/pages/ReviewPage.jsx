@@ -10,6 +10,7 @@ import {
   IconThumbUp as ThumbsUp,
   IconLock as Lock,
   IconEye as Eye,
+  IconAlertTriangle as AlertTriangle,
 } from '@tabler/icons-react';
 import { PageHeader, Button, EmptyState, Spinner, Modal } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
@@ -40,6 +41,7 @@ export default function ReviewPage({ myRole }) {
   const [banner, setBanner] = useState(null);
   const [returning, setReturning] = useState(null); // submission for the return modal
   const [comment, setComment] = useState('');
+  const [approving, setApproving] = useState(null); // missing-marks confirmation
   // read-only marks drawer — an officer must see the grid before approving it
   const [viewing, setViewing] = useState(null); // { submission, grid, loading, error }
 
@@ -84,6 +86,23 @@ export default function ReviewPage({ myRole }) {
     } catch {
       setViewing({ submission: s, grid: null, loading: false, error: 'Could not reach the server.' });
     }
+  };
+
+  // Approval is the gate to publishing, so blanks are surfaced first: a batch
+  // approved with missing marks silently leaves them off every report card.
+  const missingOf = (s) => {
+    const marks = Number(s?.marks) || 0;
+    const expected = (Number(s?.students) || 0) * Math.max(1, Number(s?.components) || 1);
+    return Math.max(0, expected - marks);
+  };
+  const incompleteOf = (s) => Math.max(0, (Number(s?.students) || 0) - (Number(s?.complete_students) || 0));
+
+  const confirmApprove = async () => {
+    if (!approving) return;
+    const id = approving.id;
+    setApproving(null);
+    await act(id, 'approve');
+    setViewing(null);
   };
 
   const submitReturn = (e) => {
@@ -181,7 +200,7 @@ export default function ReviewPage({ myRole }) {
                   )}
                   {s.status === 'under_review' && (
                     <>
-                      <Button icon={ThumbsUp} onClick={() => act(s.id, 'approve')} disabled={busy === s.id + 'approve'}
+                      <Button icon={ThumbsUp} onClick={() => setApproving(s)} disabled={busy === s.id + 'approve'}
                         loading={busy === s.id + 'approve'}>
                         Approve
                       </Button>
@@ -289,10 +308,10 @@ export default function ReviewPage({ myRole }) {
                     Return with note
                   </Button>
                   <Button icon={ThumbsUp} loading={busy === viewing.submission.id + 'approve'}
-                    onClick={async () => {
+                    onClick={() => {
                       const s = viewing.submission;
-                      await act(s.id, 'approve');
                       setViewing(null);
+                      setApproving(s);
                     }}>
                     Approve this batch
                   </Button>
@@ -300,6 +319,47 @@ export default function ReviewPage({ myRole }) {
               )}
             </Group>
           </div>
+        )}
+      </Modal>
+
+      {/* approve confirmation — blanks are shown before the batch is locked */}
+      <Modal
+        open={!!approving}
+        onClose={() => setApproving(null)}
+        title={`Approve ${approving?.subject || ''} — ${approving?.class || ''}`}
+      >
+        {approving && (
+          <Stack gap="md">
+            {missingOf(approving) > 0 ? (
+              <Alert color="yellow" variant="light" radius="md" icon={<AlertTriangle size={16} />}>
+                <Text size="sm">
+                  <b>{missingOf(approving)} mark{missingOf(approving) === 1 ? '' : 's'}</b> are still blank
+                  {incompleteOf(approving) > 0 && (
+                    <> across <b>{incompleteOf(approving)} student{incompleteOf(approving) === 1 ? '' : 's'}</b></>
+                  )}
+                  . Approving now publishes the batch with those blanks — they are never scored as zero,
+                  but they will also not appear on the report card.
+                </Text>
+              </Alert>
+            ) : (
+              <Alert color="green" variant="light" radius="md" icon={<ThumbsUp size={16} />}>
+                <Text size="sm">
+                  Every mark in this batch is filled in: {approving.marks} of{' '}
+                  {(Number(approving.students) || 0) * Math.max(1, Number(approving.components) || 1)}.
+                </Text>
+              </Alert>
+            )}
+            <Text size="sm" c="dimmed">
+              Approved batches are locked and ready to publish. Use “Return with note” instead if the
+              teacher needs to complete or correct the marks.
+            </Text>
+            <Group justify="flex-end" gap="sm">
+              <Button variant="ghost" onClick={() => setApproving(null)}>Cancel</Button>
+              <Button icon={ThumbsUp} onClick={confirmApprove}>
+                {missingOf(approving) > 0 ? 'Approve with blanks' : 'Approve batch'}
+              </Button>
+            </Group>
+          </Stack>
         )}
       </Modal>
 

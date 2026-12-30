@@ -772,3 +772,95 @@
   color: var(--jp-text-2);
   font-weight: 500;
 }
+
+/* ---- printable class broadsheet ----------------------------------------- */
+.broadHint {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--jp-muted);
+  margin-bottom: 12px;
+}
+
+.broadScroll {
+  overflow-x: auto;
+  background: #ffffff;
+  color: #101e38;
+}
+
+.broadSection {
+  margin-bottom: 20px;
+}
+
+.broadSection:last-child {
+  margin-bottom: 0;
+}
+
+.broadTitle {
+  margin: 0;
+  font-family: var(--jp-font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: #101e38;
+}
+
+.broadMeta {
+  margin: 2px 0 8px;
+  font-size: 11px;
+  color: #5b6a86;
+}
+
+.broadTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.5px;
+}
+
+.broadTable th,
+.broadTable td {
+  border: 1px solid #d8dfe9;
+  padding: 4px 6px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.broadTable th {
+  background: #eef2f8;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1b3a6b;
+}
+
+.broadTable tbody tr:nth-child(even) td {
+  background: #f8fafd;
+}
+
+.broadName {
+  font-weight: 600;
+}
+
+.broadNum {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.broadGrade {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #2c5697;
+}
+
+@media print {
+  .broadScroll {
+    overflow: visible;
+  }
+  .broadTable {
+    font-size: 9px;
+  }
+  .broadTable th,
+  .broadTable td {
+    padding: 3px 4px;
+  }
+}

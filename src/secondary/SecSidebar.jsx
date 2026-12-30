@@ -15,6 +15,7 @@ import classes from '../components/Sidebar.module.css';
 // shown but inert, so the shape of the product is visible before every page lands.
 const STUDENT_MENU = { label: 'My School', items: [
   { id: 'portal', label: 'My Results', hint: 'Published reports', icon: IconAward },
+  { id: 'account', label: 'My account', hint: 'Password', icon: IconUserCircle },
 ]};
 
 const MENU_GROUPS = [
@@ -154,12 +155,19 @@ export default function SecSidebar({ activePage, setActivePage, menuOpen, onClos
         )}
         <button
           type="button"
+          onClick={() => nav('account')}
+          className={classes.utilityItem}
+          aria-current={activePage === 'account' ? 'page' : undefined}
+        >
+          <IconUserCircle size={17} stroke={2} />
+          <span>My account</span>
+        </button>
+        <button
+          type="button"
           onClick={() => {
-            try {
-              localStorage.removeItem('arpis_token');
-              localStorage.removeItem('arpis_role');
-              localStorage.removeItem('arpis_product');
-            } catch { /* nothing stored */ }
+            // The shell clears the stored session only after the unsaved-work
+            // guard has been answered — clearing it here would sign the user
+            // out even when they choose to stay.
             onCloseMenu?.();
             onSignOut?.();
           }}

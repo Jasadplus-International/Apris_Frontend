@@ -79,8 +79,10 @@ export default function ReportCardsPage({ myRole }) {
   const [classId, setClassId] = useState('');
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState(null);
+  const [broadOpen, setBroadOpen] = useState(false);
   const [remarkRow, setRemarkRow] = useState(null);
   const [remarkForm, setRemarkForm] = useState({ teacher: '', principal: '', present: '', absent: '', source: '' });
   const [remarkBusy, setRemarkBusy] = useState(false);
@@ -139,6 +141,7 @@ export default function ReportCardsPage({ myRole }) {
   const load = useCallback(async () => {
     if (!termId) return;
     setLoading(true);
+    setLoadError('');
     try {
       const params = new URLSearchParams({ term_id: termId });
       if (classId) params.set('class_id', classId);
@@ -147,9 +150,17 @@ export default function ReportCardsPage({ myRole }) {
         setResults(await r.json());
         setBanner(null);
       } else {
+        const d = await r.json().catch(() => null);
         setResults(null);
-        setBanner(null); // unpublished → the CTA explains itself
+        // A 404 means the term simply is not published yet. Anything else is a
+        // failure to load — it must not masquerade as "not published".
+        if (r.status !== 404) {
+          setLoadError(d?.detail || 'The published results could not be loaded.');
+        }
       }
+    } catch {
+      setResults(null);
+      setLoadError('Could not reach the server — the published results did not load.');
     } finally { setLoading(false); }
   }, [termId, classId]);
 
@@ -505,32 +516,63 @@ export default function ReportCardsPage({ myRole }) {
 
   const pdfFilename = (r) => `${String(r.name).replace(/[^A-Za-z0-9]+/g, '_')}_report-card.pdf`;
 
+  // Broadsheet: one row per student, one column per subject (subject total,
+  // grade underneath), grouped by class arm. Built from the published snapshot.
+  const broadsheet = useMemo(() => {
+    if (!results?.results?.length) return null;
+    const subjectNames = [...new Set(
+      results.results.flatMap((r) => (r.subject_results || []).map((x) => x.subject).filter(Boolean)),
+    )].sort((a, b) => a.localeCompare(b));
+    const groups = new Map();
+    for (const r of results.results) {
+      if (!groups.has(r.class)) groups.set(r.class, []);
+      groups.get(r.class).push(r);
+    }
+    return { subjectNames, groups: [...groups.entries()] };
+  }, [results]);
+
+  const printBroadsheet = () => {
+    if (!broadsheet) return;
+    // A4 landscape only for this sheet; removed after the print dialog closes.
+    const style = document.createElement('style');
+    style.textContent = '@page { size: A4 landscape; margin: 10mm; }';
+    document.head.appendChild(style);
+    window.print();
+    setTimeout(() => style.remove(), 2000);
+  };
+
+  // One ZIP, one download: browsers block a burst of sequential file saves,
+  // and one failed card used to stop the rest.
   const downloadAll = async () => {
     if (!results || dlProgress) return;
-    const all = results.results;
-    setDlProgress({ done: 0, total: all.length });
-    for (const [i, r] of all.entries()) {
-      setDlProgress({ done: i + 1, total: all.length });
-      try {
-        const res = await authFetch(`${API}/api/secondary/results/student/${r.student_id}/report-card.pdf?term_id=${termId}`);
-        if (!res.ok) {
-          const d = await res.json().catch(() => null);
-          setBanner({ kind: 'err', text: `${r.name}: ${d?.detail || 'the report card could not be downloaded.'} — ${i + 1} of ${all.length} saved.` });
-          setDlProgress(null);
-          return;
-        }
-        const url = URL.createObjectURL(await res.blob());
-        const a = document.createElement('a');
-        a.href = url; a.download = pdfFilename(r); a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-      } catch {
-        setBanner({ kind: 'err', text: `${r.name}: the report card could not be downloaded — ${i} of ${all.length} saved.` });
-        setDlProgress(null);
+    const total = results.results.length;
+    setDlProgress({ done: 0, total });
+    try {
+      const q = classId ? `&class_id=${classId}` : '';
+      const res = await authFetch(
+        `${API}/api/secondary/results/term/${termId}/report-cards.zip?_=${Date.now()}${q}`);
+      if (!res.ok) {
+        const d = await res.json().catch(() => null);
+        setBanner({ kind: 'err', text: d?.detail || 'The report card bundle could not be prepared.' });
         return;
       }
+      const blob = await res.blob();
+      const saved = Number(res.headers.get('X-Report-Cards') || total);
+      const failed = Number(res.headers.get('X-Failed-Cards') || 0);
+      const stamp = `${currentTerm?.session || 'report-cards'}-term-${currentTerm?.term_number || ''}`
+        .replace(/[^A-Za-z0-9-]+/g, '-');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `report-cards-${stamp}.zip`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setBanner(failed
+        ? { kind: 'err', text: `${saved} of ${total} report cards were bundled — ${failed} could not be generated.` }
+        : { kind: 'ok', text: `${saved} report cards downloaded as one ZIP file.` });
+    } catch {
+      setBanner({ kind: 'err', text: 'Could not reach the server — no bundle was downloaded.' });
+    } finally {
+      setDlProgress(null);
     }
-    setDlProgress(null);
-    setBanner({ kind: 'ok', text: `${all.length} report cards downloaded.` });
   };
 
   const exportResults = async () => {
@@ -667,7 +709,14 @@ export default function ReportCardsPage({ myRole }) {
         </Alert>
       )}
 
-      {loading ? <Spinner label="Checking publication…" /> : !results || results.results.length === 0 ? (
+      {loading ? <Spinner label="Checking publication…" /> : loadError ? (
+        <Alert color="red" variant="light" radius="md" icon={<AlertTriangle size={16} />}>
+          <Group justify="space-between" gap="md" align="center">
+            <Text size="sm">{loadError}</Text>
+            <Button onClick={load}>Try again</Button>
+          </Group>
+        </Alert>
+      ) : !results || results.results.length === 0 ? (
         <EmptyState
           icon={Award}
           title={currentTerm?.result_published ? 'No published results in this class arm' : 'This term is not published yet'}
@@ -696,11 +745,14 @@ export default function ReportCardsPage({ myRole }) {
             <button type="button" onClick={exportResults} className={styles.printAll}>
               <FileDown size={14} /> Export results CSV
             </button>
+            <button type="button" onClick={() => setBroadOpen(true)} className={styles.printAll}>
+              <ListChecks size={14} /> Print class broadsheet
+            </button>
             <button type="button" onClick={downloadAll} disabled={!!dlProgress} className={styles.printAll}>
               <Printer size={14} />
               {dlProgress
-                ? <>Preparing {dlProgress.done} of {dlProgress.total}…</>
-                : <>Print report cards ({results.results.length})</>}
+                ? <>Preparing ZIP…</>
+                : <>Download all report cards ({results.results.length})</>}
             </button>
           </div>
           <div className={styles.scroll}>
@@ -1127,6 +1179,76 @@ export default function ReportCardsPage({ myRole }) {
             audit trail as typing them by hand. Republish afterwards to refresh the printed cards.
           </p>
         </Stack>
+      </Modal>
+
+      {/* ---------- printable class broadsheet ---------- */}
+      <Modal
+        open={broadOpen}
+        onClose={() => setBroadOpen(false)}
+        wide
+        title={`Class broadsheet — ${currentTerm?.session || ''}${currentTerm ? `, Term ${currentTerm.term_number}` : ''}`}
+      >
+        {broadsheet ? (
+          <>
+            <div className={styles.broadHint}>
+              One row per student, one column per subject. The same figures as the published report cards —
+              print in landscape or save as PDF.
+            </div>
+            <div className={`${styles.broadScroll} jp-print-sheet`}>
+              {broadsheet.groups.map(([className, rows]) => (
+                <section key={className} className={styles.broadSection}>
+                  <h3 className={styles.broadTitle}>{className}</h3>
+                  <p className={styles.broadMeta}>
+                    {currentTerm?.session} · Term {currentTerm?.term_number} · {rows.length} students
+                    {' · '}{broadsheet.subjectNames.length} subjects
+                  </p>
+                  <table className={styles.broadTable}>
+                    <thead>
+                      <tr>
+                        <th>Pos</th>
+                        <th>Student</th>
+                        <th>Admission №</th>
+                        {broadsheet.subjectNames.map((s) => <th key={s} className={styles.broadNum}>{s}</th>)}
+                        <th className={styles.broadNum}>Total</th>
+                        <th className={styles.broadNum}>Avg</th>
+                        <th>Verdict</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((r) => {
+                        const bySubject = Object.fromEntries(
+                          (r.subject_results || []).map((x) => [x.subject, x]));
+                        return (
+                          <tr key={r.id}>
+                            <td>{r.position ?? '—'}</td>
+                            <td className={styles.broadName}>{r.name}</td>
+                            <td className={styles.mono}>{r.admission_number}</td>
+                            {broadsheet.subjectNames.map((s) => {
+                              const cell = bySubject[s];
+                              return (
+                                <td key={s} className={styles.broadNum}>
+                                  {cell?.total != null ? cell.total.toFixed(1) : '—'}
+                                  {cell?.grade ? <span className={styles.broadGrade}>{cell.grade}</span> : null}
+                                </td>
+                              );
+                            })}
+                            <td className={`${styles.broadNum} ${styles.strong}`}>{r.total_mark?.toFixed(1) ?? '—'}</td>
+                            <td className={styles.broadNum}>{r.average != null ? `${r.average}%` : '—'}</td>
+                            <td className={styles.nowrap}>{VERDICT_LABELS[r.promotion_verdict] || '—'}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </section>
+              ))}
+            </div>
+            <Group justify="flex-end" gap="sm" mt="md" className="jp-no-print">
+              <Button variant="ghost" onClick={() => setBroadOpen(false)}>Close</Button>
+              <Button icon={Printer} onClick={printBroadsheet}>Print broadsheet</Button>
+            </Group>
+          </>
+        ) : <Spinner label="Preparing the broadsheet…" />}
       </Modal>
 
       {/* prepare & send: individual remarks before the email goes out */}

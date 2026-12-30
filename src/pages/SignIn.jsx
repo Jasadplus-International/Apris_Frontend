@@ -89,6 +89,10 @@ export default function SignIn({ onSignedIn, onBack, onRegister, product = 'univ
       localStorage.setItem('arpis_token', data.access_token);
       localStorage.setItem('arpis_role', data.role || '');
       localStorage.setItem('arpis_product', product);
+      // A brand-new school account must choose its own password before the
+      // records open; the secondary shell reads this flag and shows the gate.
+      if (data.must_change_password) localStorage.setItem('arpis_must_change_password', '1');
+      else localStorage.removeItem('arpis_must_change_password');
     } catch { /* storage unavailable */ }
     touchSession(); // start the shared-computer idle clock at sign-in
     await refreshInstitution();

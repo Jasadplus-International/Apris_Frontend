@@ -210,7 +210,11 @@ function App() {
           return;
         }
         const userData = await r.json();
-        try { localStorage.setItem('arpis_role', userData.role || ''); } catch {}
+        try {
+          localStorage.setItem('arpis_role', userData.role || '');
+          if (userData.must_change_password) localStorage.setItem('arpis_must_change_password', '1');
+          else localStorage.removeItem('arpis_must_change_password');
+        } catch {}
         touchSession(); // the restored session starts its idle clock now
         setMe({ role: userData.role || '', username: userData.username || '' });
         // a secondary token (or a #/secondary/… deep link) opens the secondary shell;
@@ -352,6 +356,7 @@ function App() {
         localStorage.removeItem('arpis_token');
         localStorage.removeItem('arpis_role');
         localStorage.removeItem('arpis_product');
+        localStorage.removeItem('arpis_must_change_password');
       } catch {}
       setView('hub');
     };

@@ -1,0 +1,38 @@
+.identity {
+  margin-bottom: var(--jp-space-6);
+  font-size: 13px;
+}
+
+.identityIcon {
+  color: var(--jp-muted);
+}
+
+.identityUser {
+  font-family: var(--jp-font-mono);
+  font-weight: 500;
+  color: var(--jp-text);
+}
+
+.card {
+  max-width: 672px;
+}
+
+.cardIcon {
+  flex: 0 0 auto;
+  color: var(--jp-info);
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: var(--jp-font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--jp-text);
+}
+
+.cardCopy {
+  margin: 0 0 var(--jp-space-5);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--jp-muted);
+}

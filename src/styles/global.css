@@ -184,6 +184,39 @@ body {
     border: 0;
     box-shadow: none;
   }
+  /* a page can print just its own sheet (the class broadsheet) */
+  body:has(.jp-print-sheet) * {
+    visibility: hidden;
+  }
+  body:has(.jp-print-sheet) .jp-print-sheet,
+  body:has(.jp-print-sheet) .jp-print-sheet * {
+    visibility: visible;
+  }
+  body:has(.jp-print-sheet) .jp-print-sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+  }
+  /* the sheet lives in a modal; neutralise its shell so nothing clips it */
+  body:has(.jp-print-sheet) .mantine-Modal-overlay {
+    display: none !important;
+  }
+  body:has(.jp-print-sheet) .mantine-Modal-inner,
+  body:has(.jp-print-sheet) .mantine-Modal-content,
+  body:has(.jp-print-sheet) .mantine-Modal-body {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  body:has(.jp-print-sheet) .mantine-Modal-header {
+    display: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -8,6 +8,7 @@ import {
 } from '@tabler/icons-react';
 import { PageHeader, Button, Spinner, EmptyState } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
+import { confirmLeaveUnsaved, useUnsavedChanges } from '../../lib/unsaved';
 import styles from './AttendancePage.module.css';
 
 /**
@@ -32,6 +33,10 @@ export default function AttendancePage({ myRole }) {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState(null);
+  // true once the register has been changed and before it is saved — the page
+  // and its selectors both warn before those marks are discarded
+  const [dirty, setDirty] = useState(false);
+  useUnsavedChanges(dirty);
 
   useEffect(() => {
     let alive = true;
@@ -45,6 +50,7 @@ export default function AttendancePage({ myRole }) {
   const load = useCallback(async (cl = classId, d = day) => {
     if (!cl || !d) { setGrid(null); return; }
     setLoading(true);
+    setDirty(false); // the grid is about to be replaced by the server copy
     try {
       const r = await authFetch(`${API}/api/secondary/attendance?class_id=${cl}&day=${d}`);
       if (r.ok) {
@@ -64,6 +70,17 @@ export default function AttendancePage({ myRole }) {
   const setAll = (status) => {
     if (!grid) return;
     setStatuses(Object.fromEntries(grid.students.map((s) => [s.student_id, status])));
+    setDirty(true);
+  };
+
+  const mark = (sid, value) => {
+    setStatuses((prev) => ({ ...prev, [sid]: value }));
+    setDirty(true);
+  };
+
+  // Class arm and date both swap the register under the marker's feet.
+  const changeSelection = (apply) => {
+    if (confirmLeaveUnsaved()) apply();
   };
 
   const save = async () => {
@@ -116,7 +133,7 @@ export default function AttendancePage({ myRole }) {
         color={active ? color : 'gray'}
         className={`${styles.markBtn} ${active ? styles.markBtnActive : ''}`}
         leftSection={<Icon size={12} />}
-        onClick={() => setStatuses((p) => ({ ...p, [sid]: value }))}
+        onClick={() => mark(sid, value)}
       >
         {label}
       </MButton>
@@ -138,7 +155,7 @@ export default function AttendancePage({ myRole }) {
       <div className={styles.filters}>
         <Select
           value={classId}
-          onChange={(value) => setClassId(value || '')}
+          onChange={(value) => changeSelection(() => setClassId(value || ''))}
           placeholder="Class arm…"
           data={[
             { value: '', label: 'Class arm…' },
@@ -151,7 +168,7 @@ export default function AttendancePage({ myRole }) {
           type="date"
           value={day}
           max={today}
-          onChange={(e) => setDay(e.target.value)}
+          onChange={(e) => { const next = e.target.value; changeSelection(() => setDay(next)); }}
           aria-label="School day"
         />
       </div>

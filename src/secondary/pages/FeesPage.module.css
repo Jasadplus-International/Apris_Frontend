@@ -150,3 +150,18 @@
 .adjustTable {
   min-width: 800px;
 }
+
+/* ---- voided payments ----------------------------------------------------- */
+.voidRow td {
+  opacity: 0.72;
+}
+
+.voidAmount {
+  text-decoration: line-through;
+}
+
+.voidNote {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--jp-danger, #a52121);
+}

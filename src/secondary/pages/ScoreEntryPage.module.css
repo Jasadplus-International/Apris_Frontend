@@ -145,6 +145,45 @@
   white-space: nowrap;
 }
 
+.statusCell {
+  min-width: 92px;
+  text-align: center;
+}
+
+.statusSelect {
+  width: 88px;
+  margin: 0 auto;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-pill);
+  font-family: var(--jp-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.statusAbsent {
+  border-color: color-mix(in srgb, var(--jp-warning) 34%, transparent);
+  background: var(--jp-warning-soft);
+  color: var(--jp-warning);
+}
+
+.statusExempt {
+  border-color: color-mix(in srgb, var(--jp-brand) 30%, transparent);
+  background: color-mix(in srgb, var(--jp-brand) 8%, transparent);
+  color: var(--jp-brand);
+}
+
+.statusNone {
+  color: var(--jp-faint);
+}
+
 .scoreInput {
   width: 72px;
   padding: 6px 8px;

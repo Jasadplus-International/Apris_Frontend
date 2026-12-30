@@ -10,6 +10,7 @@ import {
 } from '@tabler/icons-react';
 import { PageHeader, Button, EmptyState, Spinner, Modal } from '../../components/ui';
 import { API, authFetch } from '../../lib/api';
+import { confirmLeaveUnsaved, useUnsavedChanges } from '../../lib/unsaved';
 import styles from './ScoreEntryPage.module.css';
 
 const STATUS_LABELS = {
@@ -41,6 +42,7 @@ export default function ScoreEntryPage({ myRole }) {
   const [banner, setBanner] = useState(null);
   const [errors, setErrors] = useState({}); // "student:component" -> message
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [statusBusy, setStatusBusy] = useState(null); // student id being updated
 
   // role-filtered class arms: teachers only see their own assignments
   useEffect(() => {
@@ -113,18 +115,22 @@ export default function ScoreEntryPage({ myRole }) {
 
   useEffect(() => { loadGrid(); }, [loadGrid]);
 
-  // Marks are validated, never silently clamped: a teacher typing 80 into a
-  // 60-mark exam sees the error and has to correct it.
+  // Marks are validated, never silently rewritten: a comma ("1,5") or a sign
+  // ("-5") is an error the teacher must correct, not something to strip into a
+  // different number. The raw text stays in the cell so it is visible.
   const validateMark = (raw, max) => {
-    const cleaned = String(raw ?? '').replace(/[^\d.]/g, '');
-    if (cleaned === '') return { value: '', error: '' };
-    if (!/^\d*(\.\d?)?$/.test(cleaned)) {
-      return { value: cleaned, error: 'One decimal place only' };
+    const text = String(raw ?? '').trim();
+    if (text === '') return { value: '', error: '' };
+    if (!/^\d*\.?\d*$/.test(text) || text === '.') {
+      return { value: text, error: 'Numbers only — no commas, signs or units' };
     }
-    const num = parseFloat(cleaned);
-    if (Number.isNaN(num)) return { value: cleaned, error: 'Enter a number' };
-    if (num < 0 || num > max) return { value: cleaned, error: `Maximum is ${max}` };
-    return { value: cleaned, error: '' };
+    if (/^\d*\.\d{2,}$/.test(text)) {
+      return { value: text, error: 'One decimal place only' };
+    }
+    const num = parseFloat(text);
+    if (Number.isNaN(num)) return { value: text, error: 'Enter a number' };
+    if (num < 0 || num > max) return { value: text, error: `Maximum is ${max}` };
+    return { value: text, error: '' };
   };
 
   const setVal = (sid, cid, max, raw) => {
@@ -139,7 +145,12 @@ export default function ScoreEntryPage({ myRole }) {
     if (!text || (!text.includes('\t') && !text.includes('\n'))) return; // single value: normal input
     if (!grid) return;
     e.preventDefault();
-    const lines = text.replace(/\r/g, '').split('\n').filter((line) => line.trim() !== '');
+    // Keep the row structure exactly as copied: an absent student's blank cell
+    // must stay a blank row, otherwise every later mark shifts onto the wrong
+    // student. Only the empty line(s) created by the trailing newline go.
+    const lines = text.replace(/\r/g, '').split('\n');
+    while (lines.length && lines[lines.length - 1] === '') lines.pop();
+    if (!lines.length) return;
     const nextValues = { ...values };
     const nextErrors = { ...errors };
     let filled = 0;
@@ -177,6 +188,14 @@ export default function ScoreEntryPage({ myRole }) {
     }
     return false;
   }, [grid, values]);
+
+  // A term, class arm or subject change replaces the grid — warn before the
+  // typed marks are thrown away. The shell uses the same guard for page moves.
+  useUnsavedChanges(dirty);
+
+  const changeSelector = (apply) => {
+    if (confirmLeaveUnsaved()) apply();
+  };
 
   const save = async (submitAfter = false) => {
     if (!grid || busy) return;
@@ -217,12 +236,60 @@ export default function ScoreEntryPage({ myRole }) {
     } finally { setBusy(false); }
   };
 
+  const setStudentStatus = async (st, status) => {
+    if (!grid?.submission?.id || statusBusy) return;
+    let reason = '';
+    if (status) {
+      const answer = window.prompt(
+        `${status === 'absent' ? 'Absent' : 'Exempt'} — reason (optional, recorded in the audit trail)`,
+        st.status_reason || '',
+      );
+      if (answer === null) return; // cancelled: leave the saved status alone
+      reason = answer.trim();
+    }
+    setStatusBusy(st.student_id);
+    setBanner(null);
+    try {
+      const r = await authFetch(
+        `${API}/api/secondary/score-submissions/${grid.submission.id}/student-status`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ student_id: st.student_id, status, reason }),
+        },
+      );
+      const d = await r.json().catch(() => null);
+      if (!r.ok) {
+        setBanner({ kind: 'err', text: d?.detail || 'The status could not be saved.' });
+        return;
+      }
+      setGrid((g) => (g ? {
+        ...g,
+        students: g.students.map((row) => (row.student_id === st.student_id
+          ? { ...row, status: status || null, status_reason: reason }
+          : row)),
+      } : g));
+      setBanner({
+        kind: 'ok',
+        text: status
+          ? `${st.name} recorded ${status === 'absent' ? 'Absent (blanks count as zero)' : 'Exempt (subject omitted)'}. This decision is audited.`
+          : `${st.name}'s Absent/Exempt decision was cleared.`,
+      });
+    } catch {
+      setBanner({ kind: 'err', text: 'Could not reach the server.' });
+    } finally {
+      setStatusBusy(null);
+    }
+  };
+
   const editable = (!grid?.submission || ['draft', 'returned'].includes(grid.submission.status))
     && !grid?.term_published;
+  const canSetStatus = isAdmin && editable && !!grid?.submission?.id
+    && !!grid?.status_policy_approved;
   const errorCount = Object.values(errors).filter(Boolean).length;
   const missingStudents = useMemo(() => {
     if (!grid) return [];
-    return grid.students.filter((st) => grid.components.some((c) => {
+    return grid.students.filter((st) => !st.status && grid.components.some((c) => {
       const v = values[`${st.student_id}:${c.id}`];
       return v === undefined || v === null || String(v).trim() === '';
     }));
@@ -256,7 +323,7 @@ export default function ScoreEntryPage({ myRole }) {
           placeholder="Class arm…"
           data={classData}
           value={classId ? String(classId) : null}
-          onChange={(value) => { setClassId(value ?? ''); setCsId(''); }}
+          onChange={(value) => changeSelector(() => { setClassId(value ?? ''); setCsId(''); })}
         />
         <Select
           aria-label="Subject"
@@ -264,14 +331,14 @@ export default function ScoreEntryPage({ myRole }) {
           data={subjectData}
           value={csId ? String(csId) : null}
           disabled={!classId}
-          onChange={(value) => setCsId(value ?? '')}
+          onChange={(value) => changeSelector(() => setCsId(value ?? ''))}
         />
         <Select
           aria-label="Term"
           placeholder="Term…"
           data={termData}
           value={termId ? String(termId) : null}
-          onChange={(value) => setTermId(value ?? '')}
+          onChange={(value) => changeSelector(() => setTermId(value ?? ''))}
         />
       </div>
 
@@ -323,6 +390,7 @@ export default function ScoreEntryPage({ myRole }) {
                 <tr>
                   <th>Student</th>
                   <th>Admission №</th>
+                  <th className={styles.center}>Status</th>
                   {grid.components.map((c) => (
                     <th key={c.id} className={styles.center} title={`Maximum ${c.max_score}`}>
                       {c.component_name}
@@ -336,6 +404,34 @@ export default function ScoreEntryPage({ myRole }) {
                   <tr key={st.student_id}>
                     <td className={styles.studentName}>{st.name}</td>
                     <td className={styles.admission}>{st.admission_number}</td>
+                    <td className={styles.statusCell}>
+                      {canSetStatus ? (
+                        <Select
+                          size="xs"
+                          aria-label={`${st.name} — absence or exemption`}
+                          value={st.status || ''}
+                          disabled={statusBusy === st.student_id}
+                          onChange={(value) => setStudentStatus(st, value || '')}
+                          data={[
+                            { value: '', label: '—' },
+                            { value: 'absent', label: 'Absent' },
+                            { value: 'exempt', label: 'Exempt' },
+                          ]}
+                          allowDeselect={false}
+                          className={styles.statusSelect}
+                          title={st.status_reason || undefined}
+                        />
+                      ) : st.status ? (
+                        <span
+                          className={`${styles.statusBadge} ${st.status === 'absent' ? styles.statusAbsent : styles.statusExempt}`}
+                          title={st.status_reason || undefined}
+                        >
+                          {st.status === 'absent' ? 'Absent' : 'Exempt'}
+                        </span>
+                      ) : (
+                        <span className={styles.statusNone}>—</span>
+                      )}
+                    </td>
                     {grid.components.map((c, colIdx) => {
                       const key = `${st.student_id}:${c.id}`;
                       const err = errors[key];
@@ -371,6 +467,9 @@ export default function ScoreEntryPage({ myRole }) {
                   : 'This batch is locked — it must be returned by the exam officer to change.'}
               {' · '}{completeCount} of {grid.students.length} students complete
               {errorCount > 0 ? ` · ${errorCount} mark${errorCount === 1 ? '' : 's'} need attention` : ''}
+              {isAdmin && editable && !grid.status_policy_approved
+                ? ' · Approve the Absent/Exempt rules in Settings to use the status column.'
+                : ''}
             </span>
             {editable && (isAdmin || canAct) && (
               <Group gap="sm">
@@ -396,14 +495,15 @@ export default function ScoreEntryPage({ myRole }) {
             <Alert color="yellow" variant="light" radius="md" icon={<AlertTriangle size={15} />}>
               <Text size="sm">
                 <b>{missingStudents.length} student{missingStudents.length === 1 ? '' : 's'}</b> still
-                have a blank component: {missingStudents.slice(0, 6).map((s) => s.name).join(', ')}
+                have a blank component and no Absent/Exempt decision: {missingStudents.slice(0, 6).map((s) => s.name).join(', ')}
                 {missingStudents.length > 6 ? ` and ${missingStudents.length - 6} more` : ''}.
-                Blanks mean “not taken”; they are never scored as zero.
+                Blanks mean “not taken”; the exam officer cannot approve the batch until every
+                student is complete or has a recorded decision.
               </Text>
             </Alert>
           ) : (
             <Alert color="green" variant="light" radius="md" icon={<CircleCheck size={15} />}>
-              Every student has a mark in every component.
+              Every student is complete, or has a recorded Absent/Exempt decision.
             </Alert>
           )}
           <Text size="sm" c="dimmed">

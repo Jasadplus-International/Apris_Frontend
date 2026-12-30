@@ -83,6 +83,10 @@ export default function FeesPage() {
   const [historyRow, setHistoryRow] = useState(null);
   const [history, setHistory] = useState([]);
   const [historyBusy, setHistoryBusy] = useState(false);
+  // Payments are voided, never deleted: the receipt and the money trail stay.
+  const [voidTarget, setVoidTarget] = useState(null);
+  const [voidReason, setVoidReason] = useState('');
+  const [voidBusy, setVoidBusy] = useState(false);
 
   // Discounts / scholarships
   const [adjRow, setAdjRow] = useState(null);
@@ -287,14 +291,37 @@ export default function FeesPage() {
     } finally { setHistoryBusy(false); }
   };
 
-  const removePayment = async (payment) => {
-    if (!window.confirm(`Delete payment ${payment.receipt_no} of ${ngn(payment.amount)}? This cannot be undone.`)) return;
-    const r = await authFetch(`${API}/api/secondary/fees/payments/${payment.id}`, { method: 'DELETE' });
-    const d = await r.json().catch(() => null);
-    if (!r.ok) { setBanner({ kind: 'err', text: d?.detail || 'Delete failed.' }); return; }
-    setBanner({ kind: 'ok', text: `Payment ${payment.receipt_no} deleted.` });
-    await openHistory(historyRow);
-    await loadBalances();
+  const openVoid = (payment) => {
+    setVoidTarget(payment);
+    setVoidReason('');
+  };
+
+  const voidPayment = async () => {
+    if (!voidTarget || voidBusy) return;
+    if (voidReason.trim().length < 3) {
+      setBanner({ kind: 'err', text: 'Give a reason for voiding this payment (at least 3 characters).' });
+      return;
+    }
+    setVoidBusy(true);
+    try {
+      const r = await authFetch(`${API}/api/secondary/fees/payments/${voidTarget.id}/void`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: voidReason.trim() }),
+      });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) { setBanner({ kind: 'err', text: d?.detail || 'Voiding the payment failed.' }); return; }
+      setBanner({
+        kind: 'ok',
+        text: `Payment ${voidTarget.receipt_no} voided (${ngn(voidTarget.amount)}). `
+          + 'The receipt stays on file and the balance has been recalculated.',
+      });
+      setVoidTarget(null);
+      await openHistory(historyRow);
+      await loadBalances();
+    } catch {
+      setBanner({ kind: 'err', text: 'Could not reach the server.' });
+    } finally { setVoidBusy(false); }
   };
 
   const loadAdjustments = async (studentId) => {
@@ -1020,25 +1047,72 @@ export default function FeesPage() {
                 </tr>
               </thead>
               <tbody>
-                {history.map((p) => (
-                  <tr key={p.id}>
-                    <td className={styles.nowrap}>{p.paid_on}</td>
-                    <td className={styles.mono}>{p.receipt_no}</td>
-                    <td>{p.method}</td>
-                    <td className={styles.muted}>{p.reference || '—'}</td>
-                    <td className={styles.num}>{ngn(p.amount)}</td>
-                    <td className={styles.num}>
-                      <button type="button" className={styles.remove}
-                        onClick={() => removePayment(p)} aria-label="Delete payment">
-                        <Trash size={15} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {history.map((p) => {
+                  const isVoid = Boolean(p.voided_at);
+                  return (
+                    <tr key={p.id} className={isVoid ? styles.voidRow : undefined}>
+                      <td className={styles.nowrap}>{p.paid_on}</td>
+                      <td className={styles.mono}>{p.receipt_no}</td>
+                      <td>{p.method}</td>
+                      <td className={styles.muted}>
+                        {p.reference || '—'}
+                        {isVoid && (
+                          <div className={styles.voidNote}>
+                            Voided{p.voided_by_name ? ` by ${p.voided_by_name}` : ''}: {p.void_reason || 'no reason recorded'}
+                          </div>
+                        )}
+                      </td>
+                      <td className={`${styles.num} ${isVoid ? styles.voidAmount : ''}`}>{ngn(p.amount)}</td>
+                      <td className={styles.num}>
+                        {isVoid ? (
+                          <Badge color="gray" variant="light" size="sm">voided</Badge>
+                        ) : (
+                          <button type="button" className={styles.remove}
+                            onClick={() => openVoid(p)} aria-label="Void payment" title="Void this payment">
+                            <Trash size={15} />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
+      </Modal>
+
+      {/* ---------------- void payment (never delete) ---------------- */}
+      <Modal
+        open={!!voidTarget}
+        onClose={() => { if (!voidBusy) setVoidTarget(null); }}
+        title={`Void payment ${voidTarget?.receipt_no || ''}`}
+      >
+        <Stack gap="md">
+          <Alert color="yellow" variant="light" radius="md" icon={<AlertTriangle size={16} />}>
+            <Text size="sm">
+              {voidTarget ? ngn(voidTarget.amount) : ''} will stop counting towards the student&apos;s
+              balance. The payment and its receipt number stay on file, marked as void, with your name
+              and reason.
+            </Text>
+          </Alert>
+          <Textarea
+            label="Reason for voiding"
+            placeholder="e.g. Receipt issued twice; bank transfer reversed…"
+            value={voidReason}
+            minRows={3}
+            maxLength={300}
+            required
+            onChange={(e) => setVoidReason(e.currentTarget.value)}
+          />
+          <Group justify="flex-end">
+            <Button variant="ghost" onClick={() => setVoidTarget(null)} disabled={voidBusy}>Cancel</Button>
+            <Button variant="danger" icon={Trash} onClick={voidPayment} loading={voidBusy}
+              disabled={voidReason.trim().length < 3}>
+              Void payment
+            </Button>
+          </Group>
+        </Stack>
       </Modal>
     </div>
   );
