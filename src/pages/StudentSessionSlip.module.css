@@ -63,6 +63,14 @@
   text-align: center;
 }
 
+.instLogo {
+  display: block;
+  max-width: 150px;
+  max-height: 46px;
+  margin: 0 auto var(--jp-space-3);
+  object-fit: contain;
+}
+
 .instLine {
   margin-bottom: var(--jp-space-2);
   font-family: var(--jp-font-mono);

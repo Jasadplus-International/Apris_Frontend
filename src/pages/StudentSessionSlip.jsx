@@ -75,6 +75,9 @@ export default function StudentSessionSlip({ studentId, sessionId, onBack }) {
       >
         {/* Header */}
         <div className={classes.sheetHead}>
+          {inst.logo_src && (
+            <img src={inst.logo_src} alt={`${inst.caps_name || 'Institution'} logo`} className={classes.instLogo} />
+          )}
           <div className={classes.instLine}>{inst.caps_name || 'ARPIS'} · ARPIS</div>
           <h1 className={classes.sheetTitle}>Sessional Result Slip</h1>
         </div>
